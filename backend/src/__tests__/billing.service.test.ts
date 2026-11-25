@@ -58,6 +58,39 @@ describe('Cobranças mensais', () => {
     expect(db.subscription.update.mock.calls[1][0].data).toEqual(expect.objectContaining({ status: 'ACTIVE', pastDueSince: null, lastPaymentStatus: 'approved' }));
   });
 
+  it('avisa o estabelecimento só na 1ª cobrança recusada, com prazo de 7 dias', async () => {
+    const notifyPastDue = jest.fn().mockResolvedValue(undefined);
+    const svc = createBillingService({ settings, mercadoPago: () => ({}) as any, now: () => NOW, notifyPastDue });
+    db.subscription.findUnique.mockResolvedValueOnce(subscriptionRow());
+    await svc.applyAuthorizedPayment({ id: 1, preapproval_id: 'preap0001abc', status: 'recycling', payment: { status: 'rejected' } });
+    expect(notifyPastDue).toHaveBeenCalledTimes(1);
+    expect(notifyPastDue).toHaveBeenCalledWith({ clinicId: 42, deadline: new Date(NOW.getTime() + 7 * DAY) });
+
+    db.subscription.findUnique.mockResolvedValueOnce(subscriptionRow({ status: 'PAST_DUE', pastDueSince: NOW }));
+    await svc.applyAuthorizedPayment({ id: 2, preapproval_id: 'preap0001abc', status: 'recycling', payment: { status: 'rejected' } });
+    expect(notifyPastDue).toHaveBeenCalledTimes(1);
+  });
+
+  it('falha no envio do aviso não interrompe o webhook', async () => {
+    const notifyPastDue = jest.fn().mockRejectedValue(new Error('smtp fora'));
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const svc = createBillingService({ settings, mercadoPago: () => ({}) as any, now: () => NOW, notifyPastDue });
+    db.subscription.findUnique.mockResolvedValueOnce(subscriptionRow());
+    expect(await svc.applyAuthorizedPayment({ id: 1, preapproval_id: 'preap0001abc', status: 'recycling', payment: { status: 'rejected' } })).toBe('past-due');
+    errorSpy.mockRestore();
+  });
+
+  it('aviso do login aparece só em atraso dentro da tolerância, com o prazo', async () => {
+    const svc = createBillingService({ settings, mercadoPago: () => ({}) as any, now: () => NOW });
+    db.subscription.findUnique.mockResolvedValueOnce(subscriptionRow({ status: 'PAST_DUE', pastDueSince: new Date(NOW.getTime() - 2 * DAY) }));
+    expect(await svc.getPastDueNotice(42)).toEqual({
+      pastDueSince: new Date(NOW.getTime() - 2 * DAY).toISOString(),
+      deadline: new Date(NOW.getTime() + 5 * DAY).toISOString(),
+    });
+    db.subscription.findUnique.mockResolvedValueOnce(subscriptionRow());
+    expect(await svc.getPastDueNotice(42)).toBeNull();
+  });
+
   it('pausa e cancelamento no Mercado Pago chegam ao estabelecimento', async () => {
     db.subscription.findUnique.mockResolvedValue(subscriptionRow());
     expect(await service().applyPreapproval({ id: 'preap0001abc', status: 'paused' })).toBe('PAUSED');

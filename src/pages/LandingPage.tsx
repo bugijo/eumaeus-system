@@ -146,6 +146,55 @@ export default function LandingPage() {
           </div>
         </section>
 
+        {/* Dores do dono, e como o sistema resolve cada uma (só funções que existem no sistema) */}
+        <section id="dores" className="border-t border-border py-24 sm:py-32">
+          <div className="lp-wrap">
+            <h2 className="lp-h2 max-w-[40rem] text-[2rem] font-semibold leading-[1.1] sm:text-[2.75rem]">
+              Você ainda controla a clínica ou o pet shop em planilha, caderno e memória?
+            </h2>
+            <p className="mt-5 max-w-[38rem] text-lg leading-relaxed text-foreground/70">
+              Quase sempre o problema não é falta de trabalho. É não saber, no fim do dia, quanto entrou, o que falta no estoque e quem está devendo.
+            </p>
+            <div className="mt-14 grid gap-5 md:grid-cols-2">
+              {[
+                {
+                  dor: 'Planilha para tudo, e ninguém atualiza',
+                  solucao: 'Agenda, prontuário, caixa, estoque e financeiro no mesmo sistema. Abre no navegador, no computador ou no celular.',
+                },
+                {
+                  dor: 'O caixa fecha no escuro',
+                  solucao: 'Abertura, sangria, suprimento e fechamento com conferência. A diferença entre o contado e o esperado aparece antes de você ir embora.',
+                },
+                {
+                  dor: 'Produto vence na prateleira ou acaba sem aviso',
+                  solucao: 'Estoque com lote e validade. Medicamento aplicado no prontuário dá baixa sozinho no estoque.',
+                },
+                {
+                  dor: 'Você não sabe se o mês deu lucro',
+                  solucao: 'Financeiro com resumo do mês, contas compartilhadas divididas entre as unidades e PDF para mandar ao contador.',
+                },
+                {
+                  dor: 'Nota de compra digitada item por item',
+                  solucao: 'Importe o XML da NF-e de compra. O sistema reconhece os produtos pelo código do fornecedor ou de barras e cria o que for novo.',
+                },
+                {
+                  dor: 'Agenda que desencontra e cliente que esquece o horário',
+                  solucao: 'Agenda com o nome do pet e lembrete para o tutor.',
+                },
+              ].map((item) => (
+                <article key={item.dor} className="rounded-2xl border border-border bg-card p-6 sm:p-7">
+                  <h3 className="text-lg font-semibold tracking-tight">{item.dor}</h3>
+                  <p className="mt-3 leading-relaxed text-foreground/70">{item.solucao}</p>
+                </article>
+              ))}
+            </div>
+            <div className="mt-12 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <a href="/assinar" className={BTN_PRIMARY}>Contratar e começar hoje</a>
+              <a href="#planos" className={BTN_SECONDARY}>Ver os planos e a promoção</a>
+            </div>
+          </div>
+        </section>
+
         {/* Telas reais do sistema, uma por função */}
         <section id="telas" className="py-24 sm:py-32">
           <div className="lp-wrap">

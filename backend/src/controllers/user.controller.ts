@@ -1,3 +1,5 @@
+import { billingService } from '../services/billing.service';
+import type { AuthenticatedRequest } from '../middlewares/auth.middleware';
 import { Request, Response } from 'express';
 import { UserService, UserServiceError } from '../services/user.service';
 
@@ -11,6 +13,7 @@ const fail = (res: Response, error: unknown, fallback: string) => {
 export const userController = {
   roles(_req: Request, res: Response) { return res.json(UserService.roles()); },
   async myAccess(_req: Request, res: Response) { try { return res.json(await UserService.myAccess()); } catch (error) { return fail(res, error, 'Falha ao carregar acessos'); } },
+  async myBilling(req: AuthenticatedRequest, res: Response) { try { return res.json(await billingService.getPastDueNotice(req.user!.clinicId!)); } catch (error) { return fail(res, error, 'Falha ao carregar cobrança'); } },
   async list(_req: Request, res: Response) { try { return res.json(await UserService.list()); } catch (error) { return fail(res, error, 'Falha ao listar usuários'); } },
   async create(req: Request, res: Response) {
     try { return res.status(201).json(await UserService.create({ name: req.body?.name, email: req.body?.email, role: req.body?.role, password: req.body?.password, permissions: req.body?.permissions })); }

@@ -8,6 +8,7 @@ const owner = requireRoles(ROLE.DONO);
 
 router.get('/roles', anyStaff, userController.roles);
 router.get('/me/access', anyStaff, userController.myAccess);
+router.get('/me/billing', anyStaff, userController.myBilling);
 router.post('/me/password', anyStaff, userController.changeOwnPassword);
 router.get('/', owner, userController.list);
 router.post('/', owner, userController.create);

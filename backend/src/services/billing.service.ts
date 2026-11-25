@@ -7,6 +7,7 @@ import {
   createMercadoPagoClient,
   loadMercadoPagoSettings,
 } from '../integrations/mercadopago/client';
+import { emailService, escapeHtml } from './emailService';
 
 /** Dias de tolerância com cobrança falhando antes de bloquear o acesso. */
 export const PAST_DUE_GRACE_DAYS = 7;
@@ -35,12 +36,32 @@ export type BillingServiceDeps = {
   settings?: () => MercadoPagoSettings;
   mercadoPago?: (settings: MercadoPagoSettings) => MercadoPagoClient;
   now?: () => Date;
+  notifyPastDue?: (info: { clinicId: number; deadline: Date }) => Promise<void>;
+};
+
+/** E-mail ao contato do estabelecimento na primeira cobrança recusada. Falha de envio não derruba o webhook. */
+const defaultNotifyPastDue = async ({ clinicId, deadline }: { clinicId: number; deadline: Date }) => {
+  const settings = await (prisma as any).clinicSettings.findFirst({ where: { clinicId }, select: { clinicEmail: true, clinicName: true } });
+  if (!settings?.clinicEmail) return;
+  const when = deadline.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+  const paragraphs = [
+    `A cobrança mensal da assinatura do ${escapeHtml(settings.clinicName)} não foi aprovada no cartão.`,
+    `Regularize até ${when} para manter o acesso ao Eumaeus. Depois dessa data, o acesso fica suspenso até o pagamento ser confirmado.`,
+    'Se você já regularizou, ignore este aviso.',
+  ];
+  await emailService.sendEmail({
+    to: settings.clinicEmail,
+    subject: 'Eumaeus: cobrança não aprovada',
+    html: paragraphs.map((line) => `<p>${line}</p>`).join(''),
+    text: paragraphs.join('\n'),
+  });
 };
 
 export const createBillingService = (deps: BillingServiceDeps = {}) => {
   const settings = deps.settings ?? (() => loadMercadoPagoSettings());
   const mercadoPago = deps.mercadoPago ?? ((s: MercadoPagoSettings) => createMercadoPagoClient(s));
   const now = deps.now ?? (() => new Date());
+  const notifyPastDue = deps.notifyPastDue ?? defaultNotifyPastDue;
   const db = prisma as any;
   const blockedCache = new Map<number, { blocked: boolean; at: number }>();
 
@@ -81,6 +102,7 @@ export const createBillingService = (deps: BillingServiceDeps = {}) => {
       }
       if (paymentStatus === 'rejected' || charge.status === 'recycling') {
         const keepStatus = subscription.status === 'PAUSED' || subscription.status === 'CANCELLED';
+        const firstFailure = !keepStatus && !subscription.pastDueSince;
         await db.subscription.update({
           where: { id: subscription.id },
           data: {
@@ -90,6 +112,11 @@ export const createBillingService = (deps: BillingServiceDeps = {}) => {
           },
         });
         blockedCache.delete(subscription.clinicId);
+        if (firstFailure) {
+          const deadline = new Date(at.getTime() + PAST_DUE_GRACE_DAYS * DAY_MS);
+          await notifyPastDue({ clinicId: subscription.clinicId, deadline })
+            .catch((error) => console.error('Falha ao avisar cobrança recusada da assinatura', subscription.id, error));
+        }
         return 'past-due';
       }
       return 'pending';
@@ -132,6 +159,17 @@ export const createBillingService = (deps: BillingServiceDeps = {}) => {
       const blocked = isBlocked(subscription, now());
       blockedCache.set(clinicId, { blocked, at: Date.now() });
       return blocked;
+    },
+
+    /** Aviso do login: só quando a cobrança está recusada dentro da tolerância. */
+    async getPastDueNotice(clinicId: number) {
+      const subscription = await db.subscription.findUnique({ where: { clinicId }, select: { status: true, pastDueSince: true } });
+      if (!subscription || subscription.status !== 'PAST_DUE' || !subscription.pastDueSince) return null;
+      const since = new Date(subscription.pastDueSince);
+      return {
+        pastDueSince: since.toISOString(),
+        deadline: new Date(since.getTime() + PAST_DUE_GRACE_DAYS * DAY_MS).toISOString(),
+      };
     },
 
     clearCache() { blockedCache.clear(); },

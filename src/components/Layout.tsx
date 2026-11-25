@@ -28,6 +28,7 @@ import {
   LifeBuoy,
 } from 'lucide-react';
 import HelpPanel from '@/components/help/HelpPanel';
+import BillingNotice from '@/components/billing/BillingNotice';
 import OnboardingTour from '@/components/help/OnboardingTour';
 import { useAuthStore } from '../stores/authStore';
 import { authApi } from '../api/authApi';
@@ -341,6 +342,7 @@ const Layout = ({ children }: LayoutProps) => {
           role="main"
           aria-label="Conteúdo principal da página"
         >
+          <BillingNotice />
           {blocked ? (
             <div className="mx-auto mt-16 max-w-md rounded-2xl border border-border bg-card p-8 text-center">
               <h1 className="text-xl font-semibold">Esta tela não faz parte do seu acesso</h1>

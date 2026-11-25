@@ -17,6 +17,7 @@ vi.mock('../../stores/authStore', () => ({
 
 vi.mock('../../api/userApi', () => ({
   useMyAccess: () => ({ data: undefined }),
+  useMyBilling: () => ({ data: null }),
 }));
 
 vi.mock('../../api/helpApi', () => ({
