@@ -14,13 +14,14 @@ describe('Página de venda', () => {
 
   it('só publica link de download para instalador que existe no release', () => {
     const available = DOWNLOAD_ITEMS.filter((item) => item.status === 'disponivel');
-    expect(available.map((item) => item.title)).toEqual(['Navegador (todos os aparelhos)', 'Windows', 'macOS', 'Linux']);
-    const installers = available.filter((item) => item.title !== 'Navegador (todos os aparelhos)');
+    expect(available.map((item) => item.title)).toEqual(['Navegador (todos os aparelhos)', 'Android', 'iPhone e iPad', 'Windows', 'macOS', 'Linux']);
+    const installers = available.filter((item) => !['Navegador (todos os aparelhos)', 'Android', 'iPhone e iPad'].includes(item.title));
     expect(installers.map((item) => item.href)).toEqual([
       'https://github.com/bugijo/eumaeus-system/releases/latest/download/Eumaeus-windows.exe',
       'https://github.com/bugijo/eumaeus-system/releases/latest/download/Eumaeus-mac.dmg',
       'https://github.com/bugijo/eumaeus-system/releases/latest/download/Eumaeus-linux.AppImage',
     ]);
+    expect(DOWNLOAD_ITEMS.find((item) => item.title === 'Android')?.href).toBe('/downloads/eumaeus.apk');
     expect(DOWNLOAD_ITEMS.filter((item) => item.status === 'em-breve').every((item) => !item.href)).toBe(true);
   });
 

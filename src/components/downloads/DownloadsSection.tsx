@@ -17,8 +17,8 @@ const installer = (file: string) => (INSTALLERS_PUBLISHED ? { status: 'disponive
  */
 export const DOWNLOAD_ITEMS: Item[] = [
   { icon: Globe, title: 'Navegador (todos os aparelhos)', detail: 'Use direto no endereço do sistema. Não precisa instalar nada.', status: 'disponivel', href: '/login', cta: 'Abrir o sistema' },
-  { icon: Smartphone, title: 'Android', detail: 'Pelo Chrome, toque em "Instalar aplicativo" no menu. APK em breve.', status: 'em-breve' },
-  { icon: Apple, title: 'iPhone e iPad', detail: 'Pelo Safari: Compartilhar → "Adicionar à Tela de Início". App na App Store em breve.', status: 'em-breve' },
+  { icon: Smartphone, title: 'Android', detail: 'Baixe o APK e abra o arquivo no celular. Se o Android pedir, permita instalar de fonte desconhecida.', status: 'disponivel', href: '/downloads/eumaeus.apk', cta: 'Baixar APK' },
+  { icon: Apple, title: 'iPhone e iPad', detail: 'Pelo Safari, adicione o Eumaeus à Tela de Início. Abre em tela cheia, como um app.', status: 'disponivel', href: '/instalar-iphone.html', cta: 'Como instalar' },
   { icon: Monitor, title: 'Windows', detail: 'Instalador .exe. Pelo Chrome ou Edge, use "Instalar Eumaeus" no endereço.', ...installer('Eumaeus-windows.exe') },
   { icon: Apple, title: 'macOS', detail: 'Instalador .dmg. Pelo Chrome ou Safari, use "Adicionar ao Dock".', ...installer('Eumaeus-mac.dmg') },
   { icon: Terminal, title: 'Linux', detail: 'Pacote AppImage. Pelo Chrome, use "Instalar Eumaeus" no endereço.', ...installer('Eumaeus-linux.AppImage') },

@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.eumaeus.app",
+      "sha256_cert_fingerprints": ["58:23:62:7A:54:EF:E8:86:4B:74:9D:52:7F:AF:37:C3:0B:8D:91:3D:42:09:8D:6D:2A:49:C0:1D:E7:6D:3C:59"]
+    }
+  }
+]
