@@ -8,7 +8,7 @@ import { MEDICATION_CATALOG } from '@/data/medicationCatalog';
 const MAIN_ACTION = 'Entrar no sistema';
 
 // Vendas e suporte atendidos pelo mesmo WhatsApp (DDI 55 + DDD 16).
-const SALES_WHATSAPP = '5516991702781';
+const SALES_WHATSAPP = '5516997710878';
 
 function whatsappLink(message: string) {
   return `https://wa.me/${SALES_WHATSAPP}?text=${encodeURIComponent(message)}`;

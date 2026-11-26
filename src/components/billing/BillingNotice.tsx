@@ -1,6 +1,6 @@
 import { useMyBilling } from '@/api/userApi';
 
-const SUPPORT_WHATSAPP = '5516991702781';
+const SUPPORT_WHATSAPP = '5516997710878';
 const whatsappLink = `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent('Olá! Quero regularizar a cobrança da assinatura do Eumaeus.')}`;
 
 /** Aviso no topo do painel enquanto a cobrança está recusada dentro da tolerância de 7 dias. */

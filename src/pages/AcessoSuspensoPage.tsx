@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/stores/authStore';
 
-const SUPPORT_WHATSAPP = '5516991702781';
+const SUPPORT_WHATSAPP = '5516997710878';
 const whatsappLink = `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent('Olá! O acesso ao Eumaeus foi suspenso e quero regularizar a assinatura.')}`;
 
 /** Tela mostrada quando a API responde 402 (assinatura pausada, cancelada ou em atraso). */
