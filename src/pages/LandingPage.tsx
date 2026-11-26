@@ -268,8 +268,15 @@ export default function LandingPage() {
                 {DOWNLOAD_ITEMS.map((item) => (
                   <li key={item.title} className="flex items-center justify-between gap-4 py-2.5">
                     <span>{item.title}</span>
-                    <span className={item.status === 'disponivel' ? 'font-medium text-secondary' : 'text-foreground/55'}>
-                      {item.status === 'disponivel' ? 'Disponível' : 'Em breve'}
+                    <span className="flex items-center gap-3">
+                      <span className={item.status === 'disponivel' ? 'font-medium text-secondary' : 'text-foreground/55'}>
+                        {item.status === 'disponivel' ? 'Disponível' : 'Em breve'}
+                      </span>
+                      {item.status === 'disponivel' && item.href && (
+                        <a href={item.href} className={`${BTN_PRIMARY} !h-9 !px-3 !text-xs`} {...(item.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+                          {item.cta ?? 'Baixar'}
+                        </a>
+                      )}
                     </span>
                   </li>
                 ))}
