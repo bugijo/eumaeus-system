@@ -122,3 +122,6 @@ dist-ssr
 *.local
 .claude-backup/
 docs/marketing/
+
+# Agente WhatsApp (webhook não publicado; contém .env e dados locais)
+agente-whatsapp/
