@@ -31,3 +31,9 @@
 {$WWW_ADDRESS} {
 	redir https://{$PRIMARY_HOST}{uri} permanent
 }
+
+# Servidor MCP de memória dos agentes de IA (/opt/memoria-ia, compose separado na mesma rede).
+# Se o container estiver parado, só este host responde 502; o Eumaeus não é afetado.
+{$MEMORIA_ADDRESS:srv2190498.hstgr.cloud} {
+	reverse_proxy memoria-ia:8765
+}
