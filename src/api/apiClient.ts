@@ -536,6 +536,26 @@ const persistTokens = (accessToken: string | null, refreshToken: string | null) 
   }
 };
 
+let inFlightRefresh: Promise<{ accessToken: string | null; refreshToken: string | null }> | null = null;
+
+const refreshSession = (refreshToken: string) => {
+  if (!inFlightRefresh) {
+    inFlightRefresh = apiClient
+      .post('/auth/refresh', { refreshToken }, { skipAuth: true })
+      .then((response) => {
+        const data: any = response.data ?? {};
+        return {
+          accessToken: (data.accessToken ?? data.token ?? null) as string | null,
+          refreshToken: (data.refreshToken ?? refreshToken) as string | null,
+        };
+      })
+      .finally(() => {
+        inFlightRefresh = null;
+      });
+  }
+  return inFlightRefresh;
+};
+
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: ApiError) => {
@@ -551,16 +571,14 @@ apiClient.interceptors.response.use(
       try {
         const { refreshToken } = getStoredTokens();
 
+        // Sem logout automático: a sessão só termina quando o usuário sai pelo botão.
         if (!refreshToken) {
-          useAuthStore.getState?.().logout?.();
-          persistTokens(null, null);
           throw error;
         }
 
-        const refreshResponse = await apiClient.post('/auth/refresh', { refreshToken }, { skipAuth: true });
-        const data: any = refreshResponse.data ?? {};
-        const newAccessToken = data.accessToken ?? data.token ?? null;
-        const newRefreshToken = data.refreshToken ?? refreshToken;
+        // Uma única renovação por vez: requisições paralelas com 401 compartilham a mesma troca.
+        // Renovar em paralelo com o mesmo refresh token derrubava a sessão (o servidor gira o token).
+        const { accessToken: newAccessToken, refreshToken: newRefreshToken } = await refreshSession(refreshToken);
 
         if (newAccessToken) {
           useAuthStore.getState?.().setTokens?.(newAccessToken, newRefreshToken ?? null);
@@ -574,15 +592,9 @@ apiClient.interceptors.response.use(
           return apiClient(originalRequest);
         }
       } catch (refreshError) {
-        useAuthStore.getState?.().logout?.();
-        persistTokens(null, null);
+        // Falha na renovação não encerra a sessão local; o erro segue para a tela.
         throw refreshError;
       }
-    }
-
-    if (status === 401) {
-      useAuthStore.getState?.().logout?.();
-      persistTokens(null, null);
     }
 
     if (status === 403) {

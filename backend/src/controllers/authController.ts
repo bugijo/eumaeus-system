@@ -169,26 +169,20 @@ export default {
         algorithm: 'HS256',
         expiresIn: config.jwt.accessExpiresIn,
       });
-      const newRefreshToken = jwt.sign({ authProfileId: authProfile.id }, config.jwt.refreshSecret, {
-        algorithm: 'HS256',
-        expiresIn: config.jwt.refreshExpiresIn,
-      });
-
-      // 6. Atualizar o refresh token no banco
-      // Rotação atômica: só troca se o token apresentado ainda for o atual. Duas renovações
-      // simultâneas com o mesmo token não geram duas sessões; a segunda recebe 401.
-      const rotated = await prisma.authProfile.updateMany({
+      // 6. Sem rotação do refresh token: o mesmo token continua válido até o logout explícito
+      // ou a expiração. Assim abas ou requisições paralelas não derrubam a sessão umas das outras.
+      // Trade-off: um refresh token vazado vale até expirar ou ser revogado pelo logout.
+      const storedMatches = await prisma.authProfile.count({
         where: { id: authProfile.id, refreshToken: storedRefreshMatches(refreshToken) },
-        data: { refreshToken: hashRefreshToken(newRefreshToken) },
       });
-      if (rotated.count !== 1) {
+      if (storedMatches !== 1) {
         return res.status(401).json({ message: 'Refresh token não encontrado' });
       }
 
       // 7. Enviar os novos tokens
       return res.status(200).json({
         accessToken: newAccessToken,
-        refreshToken: newRefreshToken,
+        refreshToken,
         user: userPayload,
       });
     } catch {

@@ -38,7 +38,7 @@ export const loadConfig = (environment: NodeJS.ProcessEnv = process.env) => {
       secret: jwtSecret as string,
       refreshSecret: refreshTokenSecret as string,
       accessExpiresIn: '15m' as const,
-      refreshExpiresIn: '30d' as const,
+      refreshExpiresIn: '365d' as const,
     },
   };
 };

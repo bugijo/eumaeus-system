@@ -106,7 +106,8 @@ describe('API Client', () => {
       });
 
       await expect(apiClient.get('/test')).rejects.toThrow();
-      expect(mockLocalStorage.removeItem).toHaveBeenCalledWith('token');
+      // Sem logout automático: o token local não é removido em 401.
+      expect(mockLocalStorage.removeItem).not.toHaveBeenCalledWith('token');
     });
 
     it('deve lidar com erro 403 (proibido)', async () => {
