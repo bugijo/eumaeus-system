@@ -18,6 +18,7 @@ jest.mock('@prisma/client', () => {
       create: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn(),
+      count: jest.fn(),
     },
     role: {
       upsert: jest.fn(),

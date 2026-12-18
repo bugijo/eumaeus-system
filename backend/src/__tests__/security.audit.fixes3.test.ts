@@ -40,30 +40,28 @@ describe('Auditoria: login não revela se o e-mail existe', () => {
   });
 });
 
-describe('Auditoria: rotação do refresh token é atômica', () => {
+describe('Auditoria: renovação sem rotação do refresh token', () => {
   const token = () => jwt.sign({ authProfileId: 10 }, process.env.REFRESH_TOKEN_SECRET as string, { algorithm: 'HS256', expiresIn: '1h' });
   const profile = { id: 10, email: 'a@example.invalid', user: { id: 1, name: 'A', clinicId: 1, active: true, role: { name: 'DONO' } } };
 
-  it('recusa quando outra renovação já trocou o token (count 0)', async () => {
+  it('recusa quando o token não é mais o gravado (logout ou outro login)', async () => {
     db.authProfile.findFirst.mockResolvedValueOnce(profile);
-    db.authProfile.updateMany.mockResolvedValueOnce({ count: 0 });
+    db.authProfile.count.mockResolvedValueOnce(0);
     const res = createResponse();
     await authController.refresh({ body: { refreshToken: token() } } as Request, res);
     expect(res.status).toHaveBeenCalledWith(401);
   });
 
-  it('troca condicionada ao token atual e grava só o hash do novo', async () => {
+  it('confere o token gravado e devolve o mesmo refresh token, sem regravar', async () => {
     const current = token();
     db.authProfile.findFirst.mockResolvedValueOnce(profile);
-    db.authProfile.updateMany.mockResolvedValueOnce({ count: 1 });
+    db.authProfile.count.mockResolvedValueOnce(1);
+    db.authProfile.updateMany.mockClear();
     const res = createResponse();
     await authController.refresh({ body: { refreshToken: current } } as Request, res);
     expect(res.status).toHaveBeenCalledWith(200);
-    const issued = res.json.mock.calls[0][0].refreshToken;
-    expect(db.authProfile.findFirst.mock.calls.at(-1)[0].where).toEqual({ id: 10, refreshToken: { in: [hashRefreshToken(current), current] } });
-    expect(db.authProfile.updateMany.mock.calls.at(-1)[0]).toEqual({
-      where: { id: 10, refreshToken: { in: [hashRefreshToken(current), current] } },
-      data: { refreshToken: hashRefreshToken(issued) },
-    });
+    expect(res.json.mock.calls[0][0].refreshToken).toBe(current);
+    expect(db.authProfile.count.mock.calls.at(-1)[0].where).toEqual({ id: 10, refreshToken: { in: [hashRefreshToken(current), current] } });
+    expect(db.authProfile.updateMany).not.toHaveBeenCalled();
   });
 });
