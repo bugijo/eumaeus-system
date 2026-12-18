@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>QR code do cadastro de tutor e pet</title>
+<style>
+  @page { size: A4; margin: 12mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #111; }
+  .cartaz { text-align: center; padding: 6mm 0 8mm; border-bottom: 1px dashed #999; }
+  .cartaz h1 { font-size: 30pt; margin: 0 0 3mm; }
+  .cartaz p { font-size: 15pt; margin: 0 0 6mm; }
+  .cartaz img { width: 95mm; height: 95mm; image-rendering: pixelated; }
+  .cartaz .passos { font-size: 13pt; margin-top: 5mm; line-height: 1.5; }
+  .cartoes { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-top: 6mm; }
+  .cartao { border: 1px dashed #999; padding: 4mm; display: flex; align-items: center; gap: 4mm; }
+  .cartao img { width: 32mm; height: 32mm; image-rendering: pixelated; flex: none; }
+  .cartao strong { display: block; font-size: 13pt; margin-bottom: 1.5mm; }
+  .cartao span { font-size: 10pt; }
+  .dica { font-size: 8pt; color: #666; text-align: center; margin-top: 3mm; }
+</style>
+</head>
+<body>
+  <section class="cartaz">
+    <h1>Cadastre seu pet</h1>
+    <p>Aponte a câmera do celular para o código</p>
+    <img src="qr-cadastro.svg" alt="QR code do formulário de cadastro de tutor e pet">
+    <div class="passos">Cadastre você e até 3 pets</div>
+  </section>
+
+  <section class="cartoes">
+    <div class="cartao"><img src="qr-cadastro.svg" alt=""><div><strong>Cadastre seu pet</strong><span>Aponte a câmera do celular para o código</span></div></div>
+    <div class="cartao"><img src="qr-cadastro.svg" alt=""><div><strong>Cadastre seu pet</strong><span>Aponte a câmera do celular para o código</span></div></div>
+    <div class="cartao"><img src="qr-cadastro.svg" alt=""><div><strong>Cadastre seu pet</strong><span>Aponte a câmera do celular para o código</span></div></div>
+    <div class="cartao"><img src="qr-cadastro.svg" alt=""><div><strong>Cadastre seu pet</strong><span>Aponte a câmera do celular para o código</span></div></div>
+  </section>
+  <div class="dica">Recorte os cartões pela linha tracejada.</div>
+</body>
+</html>
