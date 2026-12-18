@@ -18,6 +18,7 @@ const syntheticTutor = (data: any, id: number) => ({
   name: data.name,
   email: data.email,
   phone: data.phone ?? '',
+  cpf: data.cpf ?? null,
   address: data.address ?? null,
   clinicId: 1,
   deletedAt: null,
@@ -83,7 +84,7 @@ describe('Tutors API', () => {
       name: 'João Silva',
       email: 'joao@test.com',
       phone: '11999999999',
-      cpf: '12345678901',
+      cpf: '123.456.789-09',
       address: {
         street: 'Rua Teste',
         number: '123',
@@ -131,6 +132,58 @@ describe('Tutors API', () => {
         .set('Authorization', `Bearer ${accessToken}`)
         .send(validTutor)
         .expect(409);
+    });
+
+    it('stores the CPF as digits only', async () => {
+      const response = await request(app)
+        .post('/api/tutors')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ ...validTutor, email: 'cpf@test.com' })
+        .expect(201);
+
+      expect(response.body.cpf).toBe('12345678909');
+      expect(prisma.tutor.create.mock.calls.at(-1)[0].data.cpf).toBe('12345678909');
+    });
+
+    it('rejects a CPF with wrong check digits', async () => {
+      const response = await request(app)
+        .post('/api/tutors')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ ...validTutor, email: 'cpf-invalido@test.com', cpf: '123.456.789-01' })
+        .expect(400);
+
+      expect(response.body.error ?? response.body.message).toMatch(/CPF/);
+    });
+
+    it('generates a placeholder e-mail when the tutor has none', async () => {
+      const response = await request(app)
+        .post('/api/tutors')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ ...validTutor, email: '', noEmail: true })
+        .expect(201);
+
+      expect(response.body.email).toMatch(/@sem-email\.invalid$/);
+      expect(response.body.hasEmail).toBe(false);
+    });
+
+    it('requires an e-mail unless noEmail is set', async () => {
+      await request(app)
+        .post('/api/tutors')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ ...validTutor, email: '' })
+        .expect(400);
+    });
+
+    it('ignores fields that are not editable', async () => {
+      await request(app)
+        .post('/api/tutors')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ ...validTutor, email: 'campos@test.com', authProfileId: 99, deletedAt: '2026-01-01' })
+        .expect(201);
+
+      const data = prisma.tutor.create.mock.calls.at(-1)[0].data;
+      expect(data).not.toHaveProperty('authProfileId');
+      expect(data).not.toHaveProperty('deletedAt');
     });
   });
 

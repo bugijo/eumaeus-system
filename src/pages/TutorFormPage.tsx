@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft, Save, User, Loader2 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
+import { formatCpf, isPlaceholderEmail } from '@/lib/tutorContact';
 
 const TutorFormPage = () => {
   const navigate = useNavigate();
@@ -34,16 +35,21 @@ const TutorFormPage = () => {
     register,
     handleSubmit,
     formState: { errors },
-    reset
+    reset,
+    watch,
+    setValue
   } = useForm<TutorFormData>({
     resolver: zodResolver(tutorSchema),
     defaultValues: {
       name: '',
       email: '',
+      noEmail: false,
       phone: '',
+      cpf: '',
       address: ''
     }
   });
+  const noEmail = watch('noEmail');
   
   // Busca os dados do tutor se estiver no modo de edição
   const { data: tutorData, isLoading: isLoadingTutor, error: tutorError } = useQuery({
@@ -55,16 +61,21 @@ const TutorFormPage = () => {
   // Preenche o formulário quando os dados do tutor chegam
   useEffect(() => {
     if (tutorData && isEditMode) {
+      const withoutEmail = isPlaceholderEmail(tutorData.email);
       reset({
         name: tutorData.name,
-        email: tutorData.email,
+        email: withoutEmail ? '' : tutorData.email,
+        noEmail: withoutEmail,
         phone: tutorData.phone,
+        cpf: formatCpf(tutorData.cpf),
         address: tutorData.address || ''
       });
     }
   }, [tutorData, reset, isEditMode]);
 
-  const onSubmit = async (data: TutorFormData) => {
+  const onSubmit = async (formData: TutorFormData) => {
+    // Sem e-mail: o servidor gera (ou mantém) o e-mail de substituição.
+    const data = formData.noEmail ? { ...formData, email: '' } : formData;
     try {
       if (isEditMode && tutorId) {
         // Modo de edição - atualiza o tutor existente
@@ -216,14 +227,26 @@ const TutorFormPage = () => {
 
             {/* Email */}
             <div className="space-y-2">
-              <Label htmlFor="email">Email *</Label>
+              <Label htmlFor="email">Email {noEmail ? '' : '*'}</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="exemplo@email.com"
+                placeholder={noEmail ? 'Tutor sem e-mail' : 'exemplo@email.com'}
+                disabled={noEmail}
                 {...register('email')}
                 className={errors.email ? 'border-red-500' : ''}
               />
+              <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                <input
+                  type="checkbox"
+                  {...register('noEmail', {
+                    onChange: (event) => {
+                      if (event.target.checked) setValue('email', '');
+                    }
+                  })}
+                />
+                Tutor não tem e-mail (peça depois para liberar o acesso do tutor)
+              </label>
               {errors.email && (
                 <p className="text-sm text-red-500">{errors.email.message}</p>
               )}
@@ -240,6 +263,21 @@ const TutorFormPage = () => {
               />
               {errors.phone && (
                 <p className="text-sm text-red-500">{errors.phone.message}</p>
+              )}
+            </div>
+
+            {/* CPF */}
+            <div className="space-y-2">
+              <Label htmlFor="cpf">CPF</Label>
+              <Input
+                id="cpf"
+                inputMode="numeric"
+                placeholder="000.000.000-00"
+                {...register('cpf')}
+                className={errors.cpf ? 'border-red-500' : ''}
+              />
+              {errors.cpf && (
+                <p className="text-sm text-red-500">{errors.cpf.message}</p>
               )}
             </div>
 

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ficha de cadastro — tutor e pet</title>
+<style>
+  @page { size: A4; margin: 12mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #111; font-size: 11pt; margin: 0; }
+  .page { max-width: 186mm; margin: 0 auto; }
+  h1 { font-size: 16pt; margin: 0 0 2mm; }
+  .sub { font-size: 9pt; color: #444; margin: 0 0 2mm; }
+  h2 { font-size: 11pt; text-transform: uppercase; letter-spacing: .04em; background: #eee; padding: 1.5mm 2mm; margin: 4mm 0 2mm; }
+  .row { display: flex; gap: 4mm; margin-bottom: 2.5mm; }
+  .field { flex: 1; }
+  .field label { display: block; font-size: 8.5pt; color: #333; margin-bottom: 1mm; }
+  .line { border-bottom: 1px solid #555; height: 6mm; }
+  .boxes { display: flex; gap: 1mm; }
+  .boxes span { width: 5.2mm; height: 7mm; border: 1px solid #555; display: inline-block; }
+  .boxes i { width: 2mm; display: inline-block; text-align: center; font-style: normal; line-height: 7mm; }
+  .check { font-size: 9.5pt; margin: 1.5mm 0; }
+  .check b { display: inline-block; width: 4mm; height: 4mm; border: 1px solid #333; vertical-align: -0.5mm; margin-right: 1.5mm; }
+  .pet { border: 1px solid #bbb; padding: 2mm 3mm 0; margin-bottom: 2mm; }
+  .pet-title { font-size: 9pt; font-weight: bold; margin-bottom: 2mm; }
+  .small { font-size: 8.5pt; color: #333; line-height: 1.35; }
+  .sign { margin-top: 6mm; }
+  .office { margin-top: 5mm; border-top: 2px dashed #999; padding-top: 2mm; font-size: 8.5pt; color: #444; }
+  .no-print { margin: 6mm auto; text-align: center; }
+  @media print { .no-print { display: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="no-print"><button onclick="window.print()">Imprimir</button></div>
+
+  <h1>Ficha de cadastro — tutor e pet</h1>
+  <p class="sub">Preencha com letra de forma. Os campos com * são obrigatórios.</p>
+
+  <h2>Tutor (responsável)</h2>
+  <div class="row"><div class="field"><label>Nome completo *</label><div class="line"></div></div></div>
+  <div class="row">
+    <div class="field" style="flex:0 0 auto">
+      <label>CPF</label>
+      <div class="boxes"><span></span><span></span><span></span><i>.</i><span></span><span></span><span></span><i>.</i><span></span><span></span><span></span><i>-</i><span></span><span></span></div>
+    </div>
+    <div class="field"><label>Celular / WhatsApp com DDD *</label><div class="line"></div></div>
+  </div>
+  <div class="row"><div class="field"><label>E-mail *</label><div class="line"></div></div></div>
+  <div class="check"><b></b>Não tenho e-mail</div>
+  <div class="row"><div class="field"><label>Endereço (rua, número, bairro, cidade)</label><div class="line"></div></div></div>
+
+  <h2>Pets</h2>
+  <div class="pet">
+    <div class="pet-title">Pet 1</div>
+    <div class="row">
+      <div class="field" style="flex:2"><label>Nome *</label><div class="line"></div></div>
+      <div class="field"><label>Espécie * (cão, gato...)</label><div class="line"></div></div>
+    </div>
+    <div class="row">
+      <div class="field" style="flex:2"><label>Raça (ou SRD)</label><div class="line"></div></div>
+      <div class="field"><label>Nascimento (ou idade aproximada)</label><div class="line"></div></div>
+    </div>
+  </div>
+  <div class="pet">
+    <div class="pet-title">Pet 2</div>
+    <div class="row">
+      <div class="field" style="flex:2"><label>Nome</label><div class="line"></div></div>
+      <div class="field"><label>Espécie</label><div class="line"></div></div>
+    </div>
+    <div class="row">
+      <div class="field" style="flex:2"><label>Raça (ou SRD)</label><div class="line"></div></div>
+      <div class="field"><label>Nascimento (ou idade aproximada)</label><div class="line"></div></div>
+    </div>
+  </div>
+  <div class="pet">
+    <div class="pet-title">Pet 3</div>
+    <div class="row">
+      <div class="field" style="flex:2"><label>Nome</label><div class="line"></div></div>
+      <div class="field"><label>Espécie</label><div class="line"></div></div>
+    </div>
+    <div class="row">
+      <div class="field" style="flex:2"><label>Raça (ou SRD)</label><div class="line"></div></div>
+      <div class="field"><label>Nascimento (ou idade aproximada)</label><div class="line"></div></div>
+    </div>
+  </div>
+
+  <h2>Uso dos dados</h2>
+  <p class="small">
+    Seus dados são usados para o cadastro do tutor e dos pets, para o atendimento, para contato
+    sobre consultas, vacinas e serviços, e para cobrança e emissão de nota. O CPF é usado em
+    cobrança e nota. Não repassamos seus dados a terceiros, salvo quando a lei exigir.
+    Você pode pedir a correção ou a exclusão dos seus dados a qualquer momento.
+  </p>
+  <div class="check"><b></b>Aceito receber lembretes de vacinas, consultas e serviços por WhatsApp ou e-mail.</div>
+  <div class="check"><b></b>Aceito receber ofertas e novidades da loja.</div>
+
+  <div class="row sign">
+    <div class="field" style="flex:2"><label>Assinatura do tutor</label><div class="line"></div></div>
+    <div class="field"><label>Data</label><div class="line"></div></div>
+  </div>
+
+  <div class="office">
+    Uso interno — Cadastrado no sistema em ____/____/______ por ______________________
+    &nbsp;·&nbsp; Depois de cadastrar, guardar em local fechado ou fragmentar.
+  </div>
+</div>
+</body>
+</html>

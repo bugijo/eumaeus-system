@@ -1,6 +1,7 @@
 import { emailService, ReminderEmailData, VaccineReminderData } from './emailService';
 import { AppointmentWithRelations } from '../types';
 import { prisma } from '../lib/prisma';
+import { deliverableEmail } from '../lib/tutorContact';
 
 export interface AppointmentReminder {
   id: string;
@@ -54,7 +55,7 @@ class ReminderService {
       });
 
       const reminders: AppointmentReminder[] = appointments
-        .filter(appointment => appointment.tutor?.email) // Apenas tutores com e-mail
+        .filter(appointment => deliverableEmail(appointment.tutor?.email)) // Só tutores com e-mail real
         .map(appointment => ({
           id: appointment.id.toString(),
           petName: appointment.pet?.name || 'Pet',
@@ -125,7 +126,7 @@ class ReminderService {
       // Verifica quais vacinas estão próximas do vencimento
       petVaccines.forEach((vaccines, petId) => {
         vaccines.forEach((vaccination, vaccineId) => {
-          if (!vaccination.pet?.tutor?.email) return;
+          if (!deliverableEmail(vaccination.pet?.tutor?.email)) return;
 
           // Calcula a data de vencimento (assumindo 1 ano de validade)
           const dueDate = new Date(vaccination.applicationDate);

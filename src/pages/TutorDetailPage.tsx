@@ -23,6 +23,7 @@ import { useDeletePet, petKeys } from '../api/petApi';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import type { Pet } from '../types';
+import { displayEmail, formatCpf } from '@/lib/tutorContact';
 
 export const TutorDetailPage = () => {
   const { id: tutorId } = useParams<{ id: string }>();
@@ -115,12 +116,18 @@ export const TutorDetailPage = () => {
             <CardContent className="space-y-4">
               <div className="flex items-center gap-2 text-gray-600">
                 <Mail className="w-4 h-4" />
-                <span>{tutor.email}</span>
+                <span>{displayEmail(tutor.email)}</span>
               </div>
               <div className="flex items-center gap-2 text-gray-600">
                 <Phone className="w-4 h-4" />
                 <span>{tutor.phone}</span>
               </div>
+              {tutor.cpf && (
+                <div className="flex items-center gap-2 text-gray-600">
+                  <span className="text-sm font-medium">CPF</span>
+                  <span>{formatCpf(tutor.cpf)}</span>
+                </div>
+              )}
               <div className="flex items-center gap-2 text-gray-600">
                 <MapPin className="w-4 h-4" />
                 <span>{tutor.address}</span>

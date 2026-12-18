@@ -1,5 +1,6 @@
 import { Tutor } from '../models/tutor.model';
 import { prisma } from '../lib/prisma';
+import { generatePlaceholderEmail, isPlaceholderEmail, isValidCpf, normalizeCpf } from '../lib/tutorContact';
 
 // O fluxo local integrado deve usar PostgreSQL mesmo com NODE_ENV=test.
 // Memória só é permitida quando um teste unitário a solicita explicitamente;
@@ -44,20 +45,31 @@ const normalizeTutor = (tutor: any): Tutor => {
     name: tutor.name,
     email: tutor.email,
     phone: tutor.phone ?? '',
+    cpf: tutor.cpf ?? null,
     address: addressValue,
+    hasEmail: !isPlaceholderEmail(tutor.email),
   };
 };
 
-const validateTutorData = (data: any): TutorInput => {
+/**
+ * Só os campos editáveis passam para o banco (evita gravar clinicId, authProfileId ou deletedAt
+ * vindos do corpo da requisição). `noEmail: true` gera o e-mail de substituição.
+ */
+const validateTutorData = (data: any, currentEmail?: string): TutorInput => {
   if (!data || typeof data !== 'object') {
     throw new ServiceError('Dados do tutor inválidos', 400);
   }
 
   const name = String(data.name ?? '').trim();
-  const email = String(data.email ?? '').trim();
+  let email = String(data.email ?? '').trim();
 
   if (!name) {
     throw new ServiceError('Nome é obrigatório', 400);
+  }
+
+  if (data.noEmail === true && !email) {
+    // Na edição, mantém o endereço de substituição que o tutor já tem.
+    email = currentEmail && isPlaceholderEmail(currentEmail) ? currentEmail : generatePlaceholderEmail();
   }
 
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -65,11 +77,17 @@ const validateTutorData = (data: any): TutorInput => {
     throw new ServiceError('E-mail inválido', 400);
   }
 
-  return {
-    ...data,
-    name,
-    email,
-  };
+  const cpf = normalizeCpf(data.cpf);
+  if (cpf && !isValidCpf(cpf)) {
+    throw new ServiceError('CPF inválido', 400);
+  }
+
+  const validated: TutorInput = { name, email };
+  // Campo ausente não apaga o CPF já gravado; string vazia apaga.
+  if (data.cpf !== undefined) validated.cpf = cpf || (null as any);
+  if (data.phone !== undefined) validated.phone = String(data.phone ?? '').trim();
+  if (data.address !== undefined) validated.address = data.address;
+  return validated;
 };
 
 const ensureNotDuplicate = (email: string) => {
@@ -223,8 +241,6 @@ export class TutorService {
 
   static async updateTutor(id: number, updatedData: any): Promise<Tutor | null> {
     try {
-      const validatedData = validateTutorData({ ...updatedData, name: updatedData.name ?? '', email: updatedData.email ?? '' });
-
       if (isMemoryStoreEnabled) {
         const tutorIndex = memoryStore.tutors.findIndex(item => item.id === id && item.deletedAt === null);
 
@@ -233,6 +249,10 @@ export class TutorService {
         }
 
         const existingTutor = memoryStore.tutors[tutorIndex];
+        const validatedData = validateTutorData(
+          { ...updatedData, name: updatedData.name ?? '', email: updatedData.email ?? '' },
+          existingTutor.email,
+        );
 
         if (existingTutor.email.toLowerCase() !== validatedData.email.toLowerCase()) {
           ensureNotDuplicate(validatedData.email);
@@ -247,6 +267,15 @@ export class TutorService {
         memoryStore.tutors[tutorIndex] = updatedTutor;
         return normalizeTutor(updatedTutor);
       }
+
+      const current = await prisma.tutor.findFirst({ where: { id, deletedAt: null }, select: { email: true } });
+      if (!current) {
+        return null;
+      }
+      const validatedData = validateTutorData(
+        { ...updatedData, name: updatedData.name ?? '', email: updatedData.email ?? '' },
+        current.email,
+      );
 
       const updatedTutor = await prisma.tutor.update({
         where: { id },

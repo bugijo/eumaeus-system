@@ -214,7 +214,11 @@ Legenda: `[x]` feito e verificado · `[~]` existe, mas parcial ou não testado d
 - **Sistema Operacional** - V2.0 100% funcional em produção
 
 ### 🎯 PRÓXIMA FASE - V3.0 (Planejamento):
-1. **Portal do Cliente** - Implementação futura
+1. **Portal do Cliente** - Implementação futura. Pedido do dono (18/12/2026), para mais adiante:
+   - Pet shop: pacotes contratados (banhos usados e restantes, último banho) e compras na loja.
+   - Recompra: estimar quando a ração comprada acaba e oferecer reposição.
+   - Clínica: carteirinha de vacinas com as próximas datas.
+   - Acesso pelo e-mail do tutor. Tutores sem e-mail (`@sem-email.invalid`) precisam informar um e-mail real antes.
 2. **Telemedicina** - Consultas online
 3. **Gestão Multi-Unidade** - Suporte a filiais
 4. **Integrações Externas** - Laboratórios e parceiros

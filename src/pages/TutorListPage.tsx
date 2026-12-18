@@ -27,6 +27,7 @@ import {
 import { useTutors, useDeleteTutor, useTutorStats } from '@/api/tutorApi';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import type { Tutor } from '@/types';
+import { displayEmail } from '@/lib/tutorContact';
 
 export const TutorListPage = () => {
   const navigate = useNavigate();
@@ -282,7 +283,7 @@ export const TutorListPage = () => {
                       <div>
                         <div className="flex items-center space-x-1">
                           <Mail className="h-3 w-3 text-muted-foreground" />
-                          <span className="text-sm">{tutor.email}</span>
+                          <span className="text-sm">{displayEmail(tutor.email)}</span>
                         </div>
                         <div className="flex items-center space-x-1 mt-1">
                           <Phone className="h-3 w-3 text-muted-foreground" />

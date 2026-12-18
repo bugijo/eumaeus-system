@@ -6,6 +6,9 @@ export interface Tutor {
   name: string;
   email: string;
   phone: string;
+  cpf?: string | null;
+  /** false quando o e-mail é o de substituição (tutor sem e-mail). */
+  hasEmail?: boolean;
   address?: string;
   pets?: Pet[];
   appointments?: Appointment[];
@@ -72,6 +75,9 @@ export interface CreateTutorData {
   name: string;
   email: string;
   phone: string;
+  cpf?: string;
+  /** Tutor sem e-mail: o servidor gera um e-mail de substituição. */
+  noEmail?: boolean;
   address?: string;
 }
 

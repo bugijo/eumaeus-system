@@ -3,6 +3,7 @@ import { InvoiceService } from '../services/invoice.service';
 import { nfeService, NFSeData } from '../services/nfe.service';
 import { InvoiceWithRelations } from '../types';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware';
+import { deliverableEmail } from '../lib/tutorContact';
 
 export class InvoiceController {
   private invoiceService: InvoiceService;
@@ -222,10 +223,10 @@ export class InvoiceController {
           codigoMunicipio: process.env.EMPRESA_CODIGO_MUNICIPIO
         },
         tomador: {
-          cpf: '',
+          cpf: invoice.appointment?.pet?.tutor?.cpf || '',
           cnpj: '',
           razaoSocial: invoice.appointment?.pet?.tutor?.name || 'Cliente',
-          email: invoice.appointment?.pet?.tutor?.email || '',
+          email: deliverableEmail(invoice.appointment?.pet?.tutor?.email),
           endereco: {
             logradouro: invoice.appointment?.pet?.tutor?.address || 'Não informado',
             numero: '0',

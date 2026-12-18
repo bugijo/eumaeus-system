@@ -44,6 +44,7 @@ model Tutor {
   name      String
   email     String    @unique // Mantemos o email aqui para comunicação
   phone     String
+  cpf       String? // Só dígitos (11). Opcional: cadastros antigos não têm.
   address   String? // O '?' indica que o campo é opcional
   clinicId  Int       @default(1) // Essencial para a V2 Multi-Tenant no futuro
   deletedAt DateTime? // Soft delete: quando preenchido, o registro está "excluído"
@@ -60,6 +61,8 @@ model Tutor {
   // Nem todo tutor terá um login no portal
   authProfileId Int?         @unique
   authProfile   AuthProfile? @relation(fields: [authProfileId], references: [id], onDelete: SetNull)
+
+  @@index([clinicId, cpf])
 }
 
 // 2. Modelo para o Pet
