@@ -232,7 +232,7 @@ const TutorFormPage = () => {
                 id="email"
                 type="email"
                 placeholder={noEmail ? 'Tutor sem e-mail' : 'exemplo@email.com'}
-                disabled={noEmail}
+                readOnly={noEmail}
                 {...register('email')}
                 className={errors.email ? 'border-red-500' : ''}
               />

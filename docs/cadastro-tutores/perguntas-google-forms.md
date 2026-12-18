@@ -18,8 +18,10 @@ no sistema: alguém da equipe precisa digitá-las em **Tutores → Novo** e depo
 
 > Cadastro para atendimento na clínica e no pet shop. Seus dados são usados para o cadastro do
 > tutor e dos pets, para o atendimento, para contato sobre consultas, vacinas e serviços, e para
-> cobrança e emissão de nota. Não repassamos seus dados a terceiros, salvo quando a lei exigir.
-> Você pode pedir a correção ou a exclusão dos dados a qualquer momento.
+> cobrança e emissão de nota. Este formulário fica no Google Forms; depois que o cadastro é
+> feito no nosso sistema, a resposta é apagada do formulário. Não repassamos seus dados a outras
+> empresas, salvo quando a lei exigir. Você pode pedir a correção ou a exclusão dos dados a
+> qualquer momento.
 
 ## Seção 1 — Tutor
 
