@@ -41,8 +41,10 @@ const ProductListPage: React.FC = () => {
     (product.barcode || '').includes(searchTerm.trim())
   );
 
-  // Função para verificar se o produto está com estoque baixo
-  const isLowStock = (quantity: number) => quantity <= 10;
+  // Função para verificar se o produto está com estoque baixo.
+  // Brinquedos não têm estoque mínimo por item: são vendidos em conjunto, sem reposição por unidade.
+  const isLowStock = (quantity: number, category?: string | null) =>
+    category !== 'Brinquedo' && quantity <= 10;
 
   // Função para verificar se o produto está próximo do vencimento
   const isExpiringSoon = (expirationDate: string) => {
@@ -262,7 +264,7 @@ const ProductListPage: React.FC = () => {
                       <TableCell className="font-medium">{product.name}{product.barcode && <span className="block font-mono text-xs text-muted-foreground">{product.barcode}</span>}</TableCell>
                       <TableCell>{product.supplier}</TableCell>
                       <TableCell>
-                        <span className={isLowStock(product.quantity) ? 'text-warning-muted-foreground font-semibold' : ''}>
+                        <span className={isLowStock(product.quantity, product.category) ? 'text-warning-muted-foreground font-semibold' : ''}>
                           {product.quantity}
                         </span>
                       </TableCell>
@@ -274,7 +276,7 @@ const ProductListPage: React.FC = () => {
                       </TableCell>
                       <TableCell>
                         <div className="flex gap-1">
-                          {isLowStock(product.quantity) && (
+                          {isLowStock(product.quantity, product.category) && (
                             <Badge variant="outline" className="text-warning-muted-foreground border-warning-muted-foreground">
                               Estoque Baixo
                             </Badge>

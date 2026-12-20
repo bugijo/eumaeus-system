@@ -72,6 +72,12 @@ function mapPrismaProductToLegacy(product: {
   };
 }
 
+// Mesma regra da tela (ProductListPage.isLowStock): até 10 unidades é estoque baixo.
+// Brinquedos não têm estoque mínimo por item: são vendidos em conjunto, sem reposição por unidade.
+export const LOW_STOCK_LIMIT = 10;
+export const isLowStock = (quantity: number, category?: string | null): boolean =>
+  category !== 'Brinquedo' && quantity <= LOW_STOCK_LIMIT;
+
 export class ProductService {
   static async getAllProducts(): Promise<Product[]> {
     const products = await prisma.product.findMany({
@@ -158,7 +164,7 @@ export class ProductService {
     const products = await this.getAllProducts();
     const totalItems = products.length;
     const totalValue = products.reduce((sum, product) => sum + product.quantity * product.costPrice, 0);
-    const lowStockItems = products.filter((product) => product.quantity < 10).length;
+    const lowStockItems = products.filter((product) => isLowStock(product.quantity, product.category)).length;
 
     const today = new Date();
     const thirtyDaysFromNow = new Date();
