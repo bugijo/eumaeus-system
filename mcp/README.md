@@ -25,7 +25,7 @@ Endereço do conector: `https://eumaeus.com.br/mcp` (Streamable HTTP com OAuth; 
 - **Claude (claude.ai, app do celular, Desktop):** Configurações → Conectores → Adicionar conector personalizado,
   cole o endereço e clique em Conectar. Confira no seu plano se conectores personalizados estão liberados.
 - **Meta Muse:** peça no chat: "Crie um conector personalizado chamado Eumaeus para o servidor MCP
-  `https://eumaeus.com.br/mcp`, com Streamable HTTP e OAuth". O Muse pede aprovação a cada chamada.
+  `https://eumaeus.com.br/mcp`, com Streamable HTTP e OAuth". Relatos de terceiros (dez/2026) dizem que o Muse pede aprovação a cada chamada; não testado aqui.
 
 Ao conectar, abre a página **Conectar uma IA ao Eumaeus**: confira o nome do app e o site de volta,
 entre com o e-mail e a senha da conta que a IA vai usar e autorize.
@@ -123,6 +123,6 @@ TEST_OWNER_EMAIL=... TEST_OWNER_PASSWORD=... node scripts/smoke-local.mjs
 ## Limites conhecidos
 
 - Remoto: só ferramentas (sem resources/prompts) e sem avisos espontâneos; a IA age quando você pede.
-- Remoto: o Muse pede aprovação a cada chamada; tarefas agendadas dele ficam esperando seu toque.
+- Remoto (relatado por terceiros, não testado): o Muse pede aprovação a cada chamada, então tarefas agendadas dele ficam esperando seu toque.
 - A API não tem busca por texto de tutores: a busca percorre até 2.000 tutores (20 páginas de 100).
 - A agenda é filtrada no próprio MCP a partir da lista completa de agendamentos.
