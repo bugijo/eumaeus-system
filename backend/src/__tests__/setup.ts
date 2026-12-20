@@ -12,6 +12,12 @@ jest.mock('@prisma/client', () => {
     $disconnect: jest.fn(),
     $transaction: jest.fn(),
     $queryRaw: jest.fn().mockResolvedValue([{ result: 1 }]),
+    authSession: {
+      create: jest.fn().mockResolvedValue({ id: 1 }),
+      findFirst: jest.fn().mockResolvedValue(null),
+      findMany: jest.fn().mockResolvedValue([]),
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
     authProfile: {
       findFirst: jest.fn(),
       findUnique: jest.fn(),

@@ -127,6 +127,8 @@ describe('auth controller token security', () => {
       user: { id: 20 },
       tutor: null,
     });
+    prisma.authSession.findFirst.mockResolvedValueOnce({ id: 7 });
+    prisma.authSession.deleteMany.mockClear();
     const request = {
       body: { refreshToken },
       user: { id: 20, type: 'user', role: 'DONO' },
@@ -135,6 +137,9 @@ describe('auth controller token security', () => {
 
     await authController.logout(request, response);
 
+    expect(prisma.authSession.deleteMany).toHaveBeenCalledWith({
+      where: { authProfileId: 10, tokenHash: hashRefreshToken(refreshToken) },
+    });
     expect(prisma.authProfile.updateMany).toHaveBeenCalledWith({
       where: { id: 10, refreshToken: { in: [hashRefreshToken(refreshToken), refreshToken] } },
       data: { refreshToken: null },

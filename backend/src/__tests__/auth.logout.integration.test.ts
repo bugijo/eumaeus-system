@@ -33,6 +33,7 @@ describe('POST /api/auth/logout', () => {
       process.env.REFRESH_TOKEN_SECRET as string,
       { algorithm: 'HS256', expiresIn: '1h' },
     );
+    prisma.authSession.findFirst.mockResolvedValueOnce({ id: 7 });
     prisma.authProfile.findFirst.mockResolvedValue({
       id: 10,
       user: { id: 20 },

@@ -3,8 +3,9 @@ const tx = {
   user: { findFirst: jest.fn(), count: jest.fn(), update: jest.fn() },
   role: { upsert: jest.fn() },
   authProfile: { update: jest.fn(), findUnique: jest.fn(), create: jest.fn() },
+  authSession: { deleteMany: jest.fn() },
 };
-jest.mock('../lib/prisma', () => ({ prisma: { $transaction: (fn: any) => fn(tx), user: { findFirst: jest.fn() }, authProfile: { update: jest.fn() } } }));
+jest.mock('../lib/prisma', () => ({ prisma: { $transaction: (fn: any) => fn(tx), user: { findFirst: jest.fn() }, authProfile: { update: jest.fn() }, authSession: { deleteMany: jest.fn() } } }));
 
 import { UserService, validateStaffPassword } from '../services/user.service';
 
@@ -37,6 +38,7 @@ describe('Gestão de usuários', () => {
     const result = await UserService.update(4, { active: false });
     expect(result.active).toBe(false);
     expect(tx.authProfile.update).toHaveBeenCalledWith({ where: { id: 40 }, data: { refreshToken: null } });
+    expect(tx.authSession.deleteMany).toHaveBeenCalledWith({ where: { authProfileId: 40 } });
   });
 
   it('recusa e-mail já cadastrado', async () => {

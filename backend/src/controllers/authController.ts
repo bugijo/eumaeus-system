@@ -1,7 +1,7 @@
 // Em /src/controllers/authController.ts
 import { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import jwt, { JwtPayload } from 'jsonwebtoken';
 import { config } from '../config/env';
 import { prisma } from '../lib/prisma';
@@ -21,6 +21,41 @@ const isRefreshTokenPayload = (
  */
 export const hashRefreshToken = (token: string): string => `sha256:${createHash('sha256').update(token).digest('hex')}`;
 const storedRefreshMatches = (token: string) => ({ in: [hashRefreshToken(token), token] });
+
+// Cada login vira uma sessão própria (AuthSession). Entrar em outro aparelho não derruba os demais.
+export const MAX_SESSIONS_PER_PROFILE = 20;
+const SESSION_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
+
+const createSession = async (authProfileId: number, refreshToken: string): Promise<void> => {
+  await prisma.authSession.create({ data: { authProfileId, tokenHash: hashRefreshToken(refreshToken) } });
+  // Limpeza: sessões vencidas e o excedente mais antigo (o limite evita crescer sem fim).
+  await prisma.authSession.deleteMany({
+    where: { authProfileId, createdAt: { lt: new Date(Date.now() - SESSION_MAX_AGE_MS) } },
+  });
+  const extras = await prisma.authSession.findMany({
+    where: { authProfileId },
+    orderBy: { createdAt: 'desc' },
+    skip: MAX_SESSIONS_PER_PROFILE,
+    select: { id: true },
+  });
+  if (extras.length > 0) {
+    await prisma.authSession.deleteMany({ where: { id: { in: extras.map((row: { id: number }) => row.id) } } });
+  }
+};
+
+// Aceita a sessão por aparelho ou o refresh token legado gravado no AuthProfile (logins antigos).
+const refreshTokenIsStored = async (authProfileId: number, refreshToken: string): Promise<boolean> => {
+  const session = await prisma.authSession.findFirst({
+    where: { authProfileId, tokenHash: hashRefreshToken(refreshToken) },
+    select: { id: true },
+  });
+  if (session) return true;
+  const legacy = await prisma.authProfile.count({
+    where: { id: authProfileId, refreshToken: storedRefreshMatches(refreshToken) },
+  });
+  return legacy === 1;
+};
+
 
 // Hash de custo igual ao das senhas reais: e-mail inexistente leva o mesmo tempo que senha errada.
 // Hash de 32 bytes aleatórios descartados (nenhuma senha corresponde a ele).
@@ -94,15 +129,13 @@ export default {
         algorithm: 'HS256',
         expiresIn: config.jwt.accessExpiresIn,
       });
-      const refreshToken = jwt.sign({ authProfileId: authProfile.id }, config.jwt.refreshSecret, {
+      // jti aleatório: dois logins no mesmo segundo geram tokens (e sessões) diferentes.
+      const refreshToken = jwt.sign({ authProfileId: authProfile.id, jti: randomUUID() }, config.jwt.refreshSecret, {
         algorithm: 'HS256',
         expiresIn: config.jwt.refreshExpiresIn,
       });
 
-      await prisma.authProfile.update({
-        where: { id: authProfile.id },
-        data: { refreshToken: hashRefreshToken(refreshToken) },
-      });
+      await createSession(authProfile.id, refreshToken);
 
       return res.status(200).json({ accessToken, refreshToken, user: userPayload });
 
@@ -136,12 +169,12 @@ export default {
         return res.status(401).json({ message: 'Refresh token inválido' });
       }
 
-      // 2. Verificar se o refresh token existe no banco e buscar o perfil associado
+      // 2. Verificar se o refresh token existe no banco (sessão do aparelho ou legado) e buscar o perfil
+      if (!(await refreshTokenIsStored(decoded.authProfileId, refreshToken))) {
+        return res.status(401).json({ message: 'Refresh token não encontrado' });
+      }
       const authProfile = await prisma.authProfile.findFirst({
-        where: {
-          id: decoded.authProfileId,
-          refreshToken: storedRefreshMatches(refreshToken),
-        },
+        where: { id: decoded.authProfileId },
         include: {
           user: { include: { role: true } },
         },
@@ -172,10 +205,8 @@ export default {
       // 6. Sem rotação do refresh token: o mesmo token continua válido até o logout explícito
       // ou a expiração. Assim abas ou requisições paralelas não derrubam a sessão umas das outras.
       // Trade-off: um refresh token vazado vale até expirar ou ser revogado pelo logout.
-      const storedMatches = await prisma.authProfile.count({
-        where: { id: authProfile.id, refreshToken: storedRefreshMatches(refreshToken) },
-      });
-      if (storedMatches !== 1) {
+      // Confere de novo antes de responder: um logout ou revogação no meio do caminho vence.
+      if (!(await refreshTokenIsStored(authProfile.id, refreshToken))) {
         return res.status(401).json({ message: 'Refresh token não encontrado' });
       }
 
@@ -214,16 +245,15 @@ export default {
     }
 
     try {
-      const authProfile = await prisma.authProfile.findFirst({
-        where: {
-          id: decoded.authProfileId,
-          refreshToken: storedRefreshMatches(refreshToken),
-        },
-        include: {
-          user: true,
-          tutor: true,
-        },
-      });
+      const authProfile = (await refreshTokenIsStored(decoded.authProfileId, refreshToken))
+        ? await prisma.authProfile.findFirst({
+          where: { id: decoded.authProfileId },
+          include: {
+            user: true,
+            tutor: true,
+          },
+        })
+        : null;
 
       const belongsToAuthenticatedAccount =
         (req.user.type === 'user' && authProfile?.user?.id === req.user.id) ||
@@ -233,6 +263,10 @@ export default {
         return res.status(204).send();
       }
 
+      // Encerra só a sessão deste aparelho; as outras continuam.
+      await prisma.authSession.deleteMany({
+        where: { authProfileId: authProfile.id, tokenHash: hashRefreshToken(refreshToken) },
+      });
       await prisma.authProfile.updateMany({
         where: {
           id: authProfile.id,

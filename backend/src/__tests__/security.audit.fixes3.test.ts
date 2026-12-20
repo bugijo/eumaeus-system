@@ -31,11 +31,11 @@ describe('Auditoria: login não revela se o e-mail existe', () => {
       id: 10, email: 'a@example.invalid', password: await bcrypt.hash(password, 4),
       user: { id: 1, name: 'A', clinicId: 1, active: true, role: { name: 'DONO' } }, tutor: null,
     });
-    db.authProfile.update.mockResolvedValueOnce({});
+    db.authSession.create.mockClear();
     const res = createResponse();
     await authController.login({ body: { email: 'a@example.invalid', password } } as Request, res);
     const { refreshToken } = res.json.mock.calls[0][0];
-    expect(db.authProfile.update).toHaveBeenCalledWith({ where: { id: 10 }, data: { refreshToken: hashRefreshToken(refreshToken) } });
+    expect(db.authSession.create).toHaveBeenCalledWith({ data: { authProfileId: 10, tokenHash: hashRefreshToken(refreshToken) } });
     expect(hashRefreshToken(refreshToken)).not.toContain(refreshToken);
   });
 });
@@ -52,16 +52,30 @@ describe('Auditoria: renovação sem rotação do refresh token', () => {
     expect(res.status).toHaveBeenCalledWith(401);
   });
 
-  it('confere o token gravado e devolve o mesmo refresh token, sem regravar', async () => {
+  it('aceita a sessão do aparelho mesmo depois de outro login', async () => {
+    const current = token();
+    db.authSession.findFirst.mockResolvedValue({ id: 5 });
+    db.authProfile.findFirst.mockResolvedValueOnce(profile);
+    db.authProfile.count.mockClear();
+    const res = createResponse();
+    await authController.refresh({ body: { refreshToken: current } } as Request, res);
+    db.authSession.findFirst.mockResolvedValue(null);
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(db.authProfile.count).not.toHaveBeenCalled();
+  });
+
+  it('confere o token legado gravado e devolve o mesmo refresh token, sem regravar', async () => {
     const current = token();
     db.authProfile.findFirst.mockResolvedValueOnce(profile);
-    db.authProfile.count.mockResolvedValueOnce(1);
+    db.authProfile.count.mockResolvedValue(1);
     db.authProfile.updateMany.mockClear();
     const res = createResponse();
     await authController.refresh({ body: { refreshToken: current } } as Request, res);
+    const lastWhere = db.authProfile.count.mock.calls.at(-1)[0].where;
+    db.authProfile.count.mockReset();
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json.mock.calls[0][0].refreshToken).toBe(current);
-    expect(db.authProfile.count.mock.calls.at(-1)[0].where).toEqual({ id: 10, refreshToken: { in: [hashRefreshToken(current), current] } });
+    expect(lastWhere).toEqual({ id: 10, refreshToken: { in: [hashRefreshToken(current), current] } });
     expect(db.authProfile.updateMany).not.toHaveBeenCalled();
   });
 });

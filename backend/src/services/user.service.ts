@@ -1,6 +1,7 @@
 import bcrypt from 'bcrypt';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
+import { revokeAllSessions } from '../lib/authSessions';
 import { getCurrentClinicId, getCurrentUserId } from '../tenantContext';
 import { loadUserAccess } from '../access/accessGate';
 import { PERMISSIONS, PERMISSION_INFO, PLAN_INFO, ROLE_DEFAULTS, STAFF_ROLES, StaffRole, sanitizePermissions } from '../access/permissions';
@@ -154,7 +155,7 @@ export class UserService {
         include: { authProfile: { select: { email: true } } },
       });
       if (next.active === false || next.permissions !== undefined || (next.role && next.role !== target.roleName)) {
-        await tx.authProfile.update({ where: { id: target.authProfileId }, data: { refreshToken: null } });
+        await revokeAllSessions(tx, target.authProfileId);
       }
       return publicUser(user);
     });
@@ -166,6 +167,7 @@ export class UserService {
     validateStaffPassword(password, user.authProfile?.email || '');
     const hash = await bcrypt.hash(password, 12);
     await prisma.authProfile.update({ where: { id: user.authProfileId }, data: { password: hash, refreshToken: null } });
+    await prisma.authSession.deleteMany({ where: { authProfileId: user.authProfileId } });
     return { ok: true };
   }
 
@@ -180,6 +182,7 @@ export class UserService {
     validateStaffPassword(newPassword, user.authProfile.email);
     const hash = await bcrypt.hash(newPassword, 12);
     await prisma.authProfile.update({ where: { id: user.authProfileId }, data: { password: hash, refreshToken: null } });
+    await prisma.authSession.deleteMany({ where: { authProfileId: user.authProfileId } });
     return { ok: true };
   }
 }
