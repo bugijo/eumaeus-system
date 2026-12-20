@@ -1,7 +1,9 @@
 import type { SessionStore } from './session.js';
 
+export const STDIO_LOGIN_HINT = 'Rode no terminal: npm --prefix mcp run login';
+
 export class NeedLoginError extends Error {
-  constructor(message = 'Sem sessão no Eumaeus. Rode no terminal: npm --prefix mcp run login') {
+  constructor(message = `Sem sessão no Eumaeus. ${STDIO_LOGIN_HINT}`) {
     super(message);
     this.name = 'NeedLoginError';
   }
@@ -36,17 +38,20 @@ export class EumaeusClient {
     private readonly baseUrl: string,
     private readonly store: SessionStore,
     private readonly fetchImpl: FetchLike = fetch,
+    /** O que dizer quando a sessão acabou (stdio: rodar o login; remoto: reconectar o conector). */
+    private readonly loginHint: string = STDIO_LOGIN_HINT,
   ) {}
 
-  async login(email: string, password: string): Promise<{ name?: string; role?: string }> {
+  /** Login com e-mail e senha. clientIp: IP real de quem digitou (modo remoto), para o limitador da API. */
+  async login(email: string, password: string, clientIp?: string): Promise<{ name?: string; role?: string }> {
     const response = await this.fetchImpl(`${this.baseUrl}/api/auth/login`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(clientIp ? { 'X-Forwarded-For': clientIp } : {}) },
       body: JSON.stringify({ email, password }),
     });
     const data: any = await response.json().catch(() => ({}));
     if (!response.ok || typeof data.refreshToken !== 'string') {
-      throw new ApiError(response.status, data?.message || `Login recusado (HTTP ${response.status})`);
+      throw new ApiError(response.status, data?.message || data?.error || `Login recusado (HTTP ${response.status})`);
     }
     if (data.user?.type !== 'user') {
       throw new ApiError(403, 'Use uma conta da equipe (não de tutor).');
@@ -58,6 +63,7 @@ export class EumaeusClient {
 
   async logout(): Promise<void> {
     const session = await this.store.load();
+    if (session && !this.accessToken) await this.refresh().catch(() => undefined);
     if (session && this.accessToken) {
       await this.fetchImpl(`${this.baseUrl}/api/auth/logout`, {
         method: 'POST',
@@ -73,9 +79,9 @@ export class EumaeusClient {
     if (!this.refreshing) {
       this.refreshing = (async () => {
         const session = await this.store.load();
-        if (!session) throw new NeedLoginError();
+        if (!session) throw new NeedLoginError(`Sem sessão no Eumaeus. ${this.loginHint}`);
         if (session.apiUrl !== this.baseUrl) {
-          throw new NeedLoginError(`A sessão salva é de ${session.apiUrl}, não de ${this.baseUrl}. Rode o login de novo.`);
+          throw new NeedLoginError(`A sessão salva é de ${session.apiUrl}, não de ${this.baseUrl}. ${this.loginHint}`);
         }
         const response = await this.fetchImpl(`${this.baseUrl}/api/auth/refresh`, {
           method: 'POST',
@@ -83,8 +89,12 @@ export class EumaeusClient {
           body: JSON.stringify({ refreshToken: session.refreshToken }),
         });
         const data: any = await response.json().catch(() => ({}));
+        if (!response.ok && response.status !== 401 && response.status !== 403) {
+          throw new ApiError(response.status, `Eumaeus indisponível ao renovar a sessão (HTTP ${response.status}). Tente de novo.`);
+        }
         if (!response.ok || typeof data.accessToken !== 'string') {
-          throw new NeedLoginError('A sessão do Eumaeus expirou ou foi encerrada. Rode no terminal: npm --prefix mcp run login');
+          await this.store.clear();
+          throw new NeedLoginError(`A sessão do Eumaeus expirou ou foi encerrada. ${this.loginHint}`);
         }
         this.accessToken = data.accessToken;
         return data.accessToken as string;

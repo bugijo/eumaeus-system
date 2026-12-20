@@ -11,17 +11,22 @@
     "build": "tsc -p .",
     "start": "node dist/index.js",
     "login": "node dist/index.js login",
-    "test": "vitest run"
+    "test": "vitest run",
+    "start:http": "node dist/http.js"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",
+    "express": "5.3.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@types/express": "5.0.6",
     "@types/node": "22.20.8",
+    "@types/supertest": "6.0.3",
+    "supertest": "7.3.2",
     "typescript": "5.9.3",
     "vitest": "3.2.7"
   }

@@ -9,6 +9,14 @@
 		-Server
 	}
 
+	# MCP remoto e o login OAuth dele (serviço mcp). Nenhuma dessas rotas existe no site.
+	@mcp path /mcp /mcp/* /authorize /token /register /revoke /.well-known/oauth-authorization-server /.well-known/oauth-authorization-server/* /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/*
+	handle @mcp {
+		reverse_proxy mcp:8080 {
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+
 	@api path /api/* /health /webhooks/*
 	handle @api {
 		reverse_proxy api:3333 {

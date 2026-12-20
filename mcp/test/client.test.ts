@@ -52,7 +52,7 @@ describe('EumaeusClient', () => {
 
   it('não usa sessão salva de outro endereço', async () => {
     const fetchMock = vi.fn();
-    await expect(new EumaeusClient('http://outro', session(), fetchMock).request('GET', '/api/pets')).rejects.toThrow('Rode o login');
+    await expect(new EumaeusClient('http://outro', session(), fetchMock).request('GET', '/api/pets')).rejects.toThrow('run login');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
