@@ -287,7 +287,7 @@ class HttpClient {
       return fetch(url, init);
     }
 
-    const effectiveTimeout = Math.min(timeout, 4500);
+    const effectiveTimeout = Math.min(timeout, 30000);
     const controller = new AbortController();
     const hasExternalSignal = !!init.signal;
     const signal = hasExternalSignal ? init.signal : controller.signal;

@@ -233,7 +233,7 @@ describe('API Client', () => {
         new Promise(resolve => setTimeout(resolve, 15000))
       );
 
-      await expect(apiClient.get('/slow-endpoint')).rejects.toThrow();
+      await expect(apiClient.get('/slow-endpoint', { timeout: 50, retry: 0 })).rejects.toThrow();
     });
   });
 

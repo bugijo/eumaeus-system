@@ -33,7 +33,7 @@ export const authApi = {
       const response = await apiClient.post('/auth/login', credentials, {
         skipAuth: true,
         retry: 0,
-        timeout: 4500,
+        timeout: 15000,
       });
 
       return response.data;
@@ -67,7 +67,7 @@ export const authApi = {
       const response = await apiClient.post('/auth/refresh', { refreshToken }, {
         skipAuth: true,
         retry: 0,
-        timeout: 4000,
+        timeout: 15000,
       });
 
       return response.data;
@@ -80,7 +80,7 @@ export const authApi = {
   async logout(refreshToken: string): Promise<void> {
     await apiClient.post('/auth/logout', { refreshToken }, {
       retry: 0,
-      timeout: 4000,
+      timeout: 8000,
     });
   },
 
