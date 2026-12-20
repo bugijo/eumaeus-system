@@ -18,6 +18,10 @@ describe('trava da eumaeus_api', () => {
       ['DELETE', '/api/tutors/5'], ['POST', '/api/cash/close'], ['POST', '/api/sales/3/cancel'],
       ['POST', '/api/invoices/2/issue-nfe'], ['POST', '/api/users'], ['PATCH', '/api/users/4'],
       ['PUT', '/api/settings/notifications'], ['POST', '/api/inventory/adjustments'],
+      ['POST', '/api/sales'], ['POST', '/api/cash/open'], ['POST', '/api/cash/movements'],
+      ['POST', '/api/financial/expenses'], ['POST', '/api/packages/4/purchases'],
+      ['POST', '/api/invoices/from-appointment/9'], ['POST', '/api/inventory/changes'],
+      ['POST', '/api/inventory/losses'], ['POST', '/api/packages/contracts/2/consume'],
     ];
     for (const [method, path] of cases) {
       const blocked = checkRequest(method, path, false);

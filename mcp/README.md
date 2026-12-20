@@ -75,8 +75,10 @@ Variáveis opcionais: `EUMAEUS_API_URL` (padrão `https://eumaeus.com.br`) e `EU
 ### Travas da `eumaeus_api`
 
 - **Bloqueado**: login e sessão, cadastro de clínica, portal do tutor e troca da própria senha.
-- **Exige `confirmar: true`** (a IA deve pedir sua aprovação antes): exclusões, cancelar venda, nota fiscal,
-  fechar caixa, ajustes e perdas de estoque, financeiro sensível, usuários e acessos, configurações e envio de comunicação.
+- **Exige `confirmar: true`** (a IA deve pedir sua aprovação antes): exclusões; tudo de caixa e vendas
+  (abrir, sangria/suprimento, fechar, vender, cancelar); faturas e nota fiscal; despesas e financeiro;
+  venda e consumo de pacotes; ajustes, perdas e mudanças de estoque; usuários e acessos; configurações; envio de comunicação.
+- Entrada de mercadoria (`/api/inventory/receipts`) e cadastros clínicos comuns passam sem confirmação.
 - O resto (consultas e cadastros comuns) passa direto, dentro do acesso da conta.
 
 A trava é uma segunda camada. A proteção principal é o acesso da conta: libere à IA só os módulos necessários.
