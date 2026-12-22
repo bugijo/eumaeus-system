@@ -20,6 +20,14 @@ export const serviceApi = {
     const response = await apiClient.post('/services', data);
     return response.data.data as ServiceType;
   },
+  updateService: async (id: string | number, data: { name?: string; description?: string; duration?: number; price?: number; category?: string }) => {
+    const response = await apiClient.put(`/services/${id}`, data);
+    return response.data.data as ServiceType;
+  },
+  // Remove do catálogo; o histórico de agendamentos e pacotes continua.
+  deleteService: async (id: string | number) => {
+    await apiClient.delete(`/services/${id}`);
+  },
   // GET /api/services - Buscar todos os serviços
   getAllServices: async (params?: {
     category?: string;

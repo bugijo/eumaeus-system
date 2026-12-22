@@ -129,6 +129,7 @@ jest.mock('@prisma/client', () => {
       updateMany: jest.fn(),
     },
     specialistProfile: { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn() },
+    catalogService: { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn() },
     specialistAvailability: { create: jest.fn() },
     specialistAssignment: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn() },
     invoiceItem: { findFirst: jest.fn() },

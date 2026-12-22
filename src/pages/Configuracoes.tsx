@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Save, Settings, Bell, Mail, Clock, TestTube, RotateCcw, Info } from 'lucide-react';
+import { Save, Settings, Bell, Mail, Clock, TestTube, RotateCcw, Info, Pencil, Trash2 } from 'lucide-react';
 import { useClinicSettings, useUpdateClinicSettings, useTestEmailSettings, useResetClinicSettings, useTemplateVariables } from '@/api/clinicSettingsApi';
 import { toast } from 'sonner';
 import { serviceApi, ServiceType } from '@/api/serviceApi';
@@ -49,15 +49,40 @@ export default function Configuracoes() {
     finally { setCatalogLoading(false); }
   };
   React.useEffect(() => { void loadCatalog(); }, []);
-  const handleCreateCatalogService = async () => {
+  const emptyCatalogForm = { name: '', description: '', duration: '60', price: '', category: 'CLINICA' };
+  const [editingServiceId, setEditingServiceId] = useState<ServiceType['id'] | null>(null);
+  const apiErrorMessage = (error: any, fallback: string) => error?.response?.data?.error ?? fallback;
+  const handleSaveCatalogService = async () => {
     setCatalogSaving(true);
+    const payload = { ...catalogForm, duration: Number(catalogForm.duration), price: Number(catalogForm.price) };
     try {
-      await serviceApi.createService({ ...catalogForm, duration: Number(catalogForm.duration), price: Number(catalogForm.price) });
-      toast.success('Serviço persistido no catálogo da clínica');
-      setCatalogForm({ name: '', description: '', duration: '60', price: '', category: 'CLINICA' });
+      if (editingServiceId !== null) {
+        await serviceApi.updateService(editingServiceId, payload);
+        toast.success('Serviço atualizado');
+      } else {
+        await serviceApi.createService(payload);
+        toast.success('Serviço salvo no catálogo da clínica');
+      }
+      setCatalogForm(emptyCatalogForm);
+      setEditingServiceId(null);
       await loadCatalog();
-    } catch { toast.error('Não foi possível salvar o serviço'); }
+    } catch (error) { toast.error(apiErrorMessage(error, 'Não foi possível salvar o serviço')); }
     finally { setCatalogSaving(false); }
+  };
+  const handleEditCatalogService = (service: ServiceType) => {
+    setEditingServiceId(service.id);
+    setCatalogForm({ name: service.name, description: service.description ?? '', duration: String(service.duration), price: String(service.price), category: service.category });
+    document.getElementById('service-name')?.focus();
+  };
+  const handleCancelCatalogEdit = () => { setEditingServiceId(null); setCatalogForm(emptyCatalogForm); };
+  const handleDeleteCatalogService = async (service: ServiceType) => {
+    if (!window.confirm(`Remover "${service.name}" do catálogo? Ele sai da agenda e das vendas novas, mas o histórico de atendimentos continua.`)) return;
+    try {
+      await serviceApi.deleteService(service.id);
+      if (editingServiceId === service.id) handleCancelCatalogEdit();
+      toast.success('Serviço removido do catálogo');
+      await loadCatalog();
+    } catch (error) { toast.error(apiErrorMessage(error, 'Não foi possível remover o serviço')); }
   };
 
   // Estados locais para os formulários
@@ -452,10 +477,13 @@ export default function Configuracoes() {
                 <div className="space-y-2"><Label htmlFor="service-duration">Duração (minutos)</Label><Input id="service-duration" type="number" min="1" step="1" value={catalogForm.duration} onChange={e => setCatalogForm(v => ({ ...v, duration: e.target.value }))} /></div>
                 <div className="space-y-2 md:col-span-2"><Label htmlFor="service-description">Descrição</Label><Textarea id="service-description" value={catalogForm.description} onChange={e => setCatalogForm(v => ({ ...v, description: e.target.value }))} placeholder="Descrição do serviço" /></div>
               </div>
-              <Button onClick={handleCreateCatalogService} disabled={catalogSaving || !catalogForm.name.trim() || !catalogForm.price}>{catalogSaving ? 'Salvando...' : 'Salvar serviço'}</Button>
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={handleSaveCatalogService} disabled={catalogSaving || !catalogForm.name.trim() || !catalogForm.price}>{catalogSaving ? 'Salvando...' : editingServiceId !== null ? 'Salvar alterações' : 'Salvar serviço'}</Button>
+                {editingServiceId !== null && <Button variant="outline" onClick={handleCancelCatalogEdit} disabled={catalogSaving}>Cancelar edição</Button>}
+              </div>
               <div className="rounded-md border">
                 <div className="border-b px-4 py-3 font-medium">Serviços ativos {catalogLoading ? '(carregando...)' : `(${catalogServices.length})`}</div>
-                {catalogServices.length === 0 && !catalogLoading ? <p className="p-4 text-sm text-muted-foreground">Nenhum serviço cadastrado nesta clínica.</p> : <div className="divide-y">{catalogServices.map(service => <div key={service.id} className="flex items-center justify-between px-4 py-3 text-sm"><span>{service.name} · {service.category} · {service.duration} min</span><span>R$ {Number(service.price).toFixed(2).replace('.', ',')}</span></div>)}</div>}
+                {catalogServices.length === 0 && !catalogLoading ? <p className="p-4 text-sm text-muted-foreground">Nenhum serviço cadastrado nesta clínica.</p> : <div className="divide-y">{catalogServices.map(service => <div key={service.id} className={`flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm ${editingServiceId === service.id ? 'bg-muted' : ''}`}><span>{service.name} · {service.category} · {service.duration} min</span><span className="flex items-center gap-2"><span className="tabular-nums">R$ {Number(service.price).toFixed(2).replace('.', ',')}</span><Button size="sm" variant="outline" onClick={() => handleEditCatalogService(service)} aria-label={`Editar ${service.name}`}><Pencil className="h-4 w-4" />Editar</Button><Button size="sm" variant="outline" className="text-destructive" onClick={() => handleDeleteCatalogService(service)} aria-label={`Remover ${service.name}`}><Trash2 className="h-4 w-4" />Remover</Button></span></div>)}</div>}
               </div>
             </CardContent>
           </Card>

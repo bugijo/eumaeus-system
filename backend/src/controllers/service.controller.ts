@@ -32,6 +32,19 @@ export class ServiceController {
       return res.status(400).json({ error: error instanceof Error ? error.message : 'Dados de serviço inválidos' });
     }
   }
+  static async deleteService(req: Request, res: Response) {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) return res.status(400).json({ error: 'ID do serviço inválido' });
+    try {
+      const removed = await ServiceService.deactivateService(id);
+      if (!removed) return res.status(404).json({ error: 'Serviço não encontrado' });
+      return res.json({ success: true });
+    } catch (error) {
+      console.error('Erro ao remover serviço:', error);
+      return res.status(500).json({ error: 'Não foi possível remover o serviço' });
+    }
+  }
+
   /**
    * GET /api/services
    * Retorna todos os serviços disponíveis

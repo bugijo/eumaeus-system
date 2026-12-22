@@ -71,9 +71,17 @@ export class ServiceService {
     if (!Number.isInteger(data.duration) || data.duration <= 0 || !Number.isFinite(data.price) || data.price < 0) {
       throw new Error('Preço e duração do serviço são inválidos');
     }
-    const service = await prisma.catalogService.create({
-      data: { clinicId: getCurrentClinicId() ?? (() => { throw new Error('Contexto da clínica ausente'); })(), name: data.name.trim(), description: data.description?.trim() || null, durationMinutes: data.duration, price: data.price, category: data.category.trim(), active: data.active ?? true },
-    });
+    const name = data.name.trim();
+    if (!name) throw new Error('Informe o nome do serviço');
+    const existing = await prisma.catalogService.findFirst({ where: { name } });
+    if (existing?.active) throw new Error('Já existe um serviço com esse nome');
+    const values = { name, description: data.description?.trim() || null, durationMinutes: data.duration, price: data.price, category: data.category.trim(), active: data.active ?? true };
+    // Um serviço removido continua no banco (histórico); recriar com o mesmo nome o reativa.
+    const service = existing
+      ? await prisma.catalogService.update({ where: { id: existing.id }, data: values })
+      : await prisma.catalogService.create({
+        data: { clinicId: getCurrentClinicId() ?? (() => { throw new Error('Contexto da clínica ausente'); })(), ...values },
+      });
     return toServiceType(service);
   }
 
@@ -85,6 +93,14 @@ export class ServiceService {
     }
     if (data.price !== undefined && (!Number.isFinite(data.price) || data.price < 0)) {
       throw new Error('Preço do serviço é inválido');
+    }
+    if (data.name !== undefined) {
+      const name = data.name.trim();
+      if (!name) throw new Error('Informe o nome do serviço');
+      const clash = await prisma.catalogService.findFirst({ where: { name, NOT: { id } } });
+      if (clash?.active) throw new Error('Já existe um serviço com esse nome');
+      // O nome é único por clínica: libera o nome de um serviço removido antes de reaproveitá-lo.
+      if (clash) await prisma.catalogService.update({ where: { id: clash.id }, data: { name: `${clash.name} (removido ${clash.id})` } });
     }
     const service = await prisma.catalogService.update({
       where: { id },
@@ -98,5 +114,13 @@ export class ServiceService {
       },
     });
     return toServiceType(service);
+  }
+
+  /** Remove do catálogo sem apagar: agendamentos, pacotes e notas antigas continuam apontando para ele. */
+  static async deactivateService(id: number): Promise<boolean> {
+    const current = await prisma.catalogService.findFirst({ where: { id, active: true } });
+    if (!current) return false;
+    await prisma.catalogService.update({ where: { id }, data: { active: false } });
+    return true;
   }
 }

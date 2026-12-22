@@ -263,6 +263,11 @@ export const ENDPOINTS: Endpoint[] = [
  },
  {
   "modulo": "servicos",
+  "metodo": "DELETE",
+  "caminho": "/api/services/:id"
+ },
+ {
+  "modulo": "servicos",
   "metodo": "GET",
   "caminho": "/api/services"
  },

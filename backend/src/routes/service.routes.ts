@@ -6,6 +6,7 @@ const router = Router();
 
 router.post('/', requireRoles(ROLE.DONO, ROLE.VETERINARIO), ServiceController.createService);
 router.put('/:id', requireRoles(ROLE.DONO, ROLE.VETERINARIO), ServiceController.updateService);
+router.delete('/:id', requireRoles(ROLE.DONO, ROLE.VETERINARIO), ServiceController.deleteService);
 
 /**
  * @route GET /api/services
