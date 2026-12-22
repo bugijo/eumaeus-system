@@ -114,6 +114,17 @@ describe('MCP remoto (OAuth)', () => {
     expect(ctx.backend.state.lastXff).toBe('203.0.113.9');
   });
 
+  it('registro aceita campos opcionais vazios ou nulos (Muse) e ainda recusa URL inválida', async () => {
+    const ok = await request(ctx.app).post('/register').send({
+      client_name: 'Muse', redirect_uris: [REDIRECT], token_endpoint_auth_method: 'none',
+      client_uri: '', logo_uri: null, tos_uri: '', jwks_uri: null, policy_uri: null, scope: 'eumaeus',
+    });
+    expect(ok.status).toBe(201);
+    expect(ok.body.client_id).toBeTruthy();
+    const bad = await request(ctx.app).post('/register').send({ client_name: 'X', redirect_uris: ['javascript:alert(1)'] });
+    expect(bad.status).toBe(400);
+  });
+
   it('redirect_uri não registrado é recusado', async () => {
     const clientId = await register(ctx.app);
     const res = await authorize(ctx.app, clientId, pkce().challenge, { redirect_uri: 'https://evil.example/cb' });

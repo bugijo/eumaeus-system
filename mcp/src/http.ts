@@ -67,6 +67,37 @@ export const createHttpApp = (options: HttpAppOptions) => {
     return res.status(result.status).type('html').send(result.html);
   });
 
+  // Registra recusas do OAuth (sem segredos) para diagnosticar clientes como o Muse.
+  app.use(['/register', '/token', '/authorize', '/revoke'], (req: Request, res, next) => {
+    const originalJson = res.json.bind(res);
+    let errorInfo: unknown;
+    res.json = ((body: any) => {
+      if (body && typeof body === 'object' && body.error) {
+        errorInfo = { error: body.error, description: String(body.error_description || '').slice(0, 500) };
+      }
+      return originalJson(body);
+    }) as typeof res.json;
+    res.on('finish', () => {
+      if (res.statusCode < 400) return;
+      const bodyKeys = req.body && typeof req.body === 'object' ? Object.keys(req.body) : [];
+      process.stderr.write(`${new Date().toISOString()} mcp-oauth http_error ${JSON.stringify({
+        path: req.path, method: req.method, status: res.statusCode, ip: req.ip,
+        ua: String(req.headers['user-agent'] || '').slice(0, 120), contentType: req.headers['content-type'], bodyKeys, ...((errorInfo as object) || {}),
+      })}\n`);
+    });
+    next();
+  });
+
+  // Clientes como o Muse mandam campos opcionais vazios ou nulos (logo_uri, client_uri...), que o SDK recusa.
+  app.post('/register', express.json({ limit: '64kb' }), (req: Request, _res, next) => {
+    if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
+      for (const [key, value] of Object.entries(req.body)) {
+        if (key !== 'redirect_uris' && (value === null || value === '')) delete req.body[key];
+      }
+    }
+    next();
+  });
+
   app.use(mcpAuthRouter({
     provider, issuerUrl: publicUrl, resourceServerUrl: mcpUrl, scopesSupported: [SCOPE], resourceName: 'Eumaeus',
   }));
