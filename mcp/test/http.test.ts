@@ -125,6 +125,15 @@ describe('MCP remoto (OAuth)', () => {
     expect(bad.status).toBe(400);
   });
 
+  it('descoberta OpenID e caminhos com /mcp devolvem os metadados OAuth', async () => {
+    for (const path of ['/.well-known/openid-configuration', '/.well-known/oauth-authorization-server/mcp', '/mcp/.well-known/openid-configuration']) {
+      const res = await request(ctx.app).get(path);
+      expect(res.status).toBe(200);
+      expect(res.body.registration_endpoint).toBe(`${PUBLIC}/register`);
+      expect(res.body.authorization_endpoint).toBe(`${PUBLIC}/authorize`);
+    }
+  });
+
   it('redirect_uri não registrado é recusado', async () => {
     const clientId = await register(ctx.app);
     const res = await authorize(ctx.app, clientId, pkce().challenge, { redirect_uri: 'https://evil.example/cb' });

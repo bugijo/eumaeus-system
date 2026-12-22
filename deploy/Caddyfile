@@ -9,8 +9,23 @@
 		-Server
 	}
 
+	# Log de acesso só das rotas do MCP/OAuth (diagnóstico de conectores como o Muse).
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				resp_headers delete
+				request>headers>Authorization delete
+				request>headers>Cookie delete
+			}
+		}
+	}
+	@semLogMcp not path /mcp /mcp/* /authorize /token /register /revoke /.well-known/*
+	log_skip @semLogMcp
+
 	# MCP remoto e o login OAuth dele (serviço mcp). Nenhuma dessas rotas existe no site.
-	@mcp path /mcp /mcp/* /authorize /token /register /revoke /.well-known/oauth-authorization-server /.well-known/oauth-authorization-server/* /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/*
+	@mcp path /mcp /mcp/* /authorize /token /register /revoke /.well-known/oauth-authorization-server /.well-known/oauth-authorization-server/* /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/* /.well-known/openid-configuration /.well-known/openid-configuration/*
 	handle @mcp {
 		reverse_proxy mcp:8080 {
 			header_up X-Forwarded-For {remote_host}

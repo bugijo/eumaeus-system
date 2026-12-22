@@ -7,7 +7,7 @@
 import express, { type Request } from 'express';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { mcpAuthRouter, getOAuthProtectedResourceMetadataUrl } from '@modelcontextprotocol/sdk/server/auth/router.js';
+import { mcpAuthRouter, getOAuthProtectedResourceMetadataUrl, createOAuthMetadata } from '@modelcontextprotocol/sdk/server/auth/router.js';
 import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js';
 import { registerTools } from './tools.js';
 import { INSTRUCTIONS } from './instructions.js';
@@ -67,8 +67,8 @@ export const createHttpApp = (options: HttpAppOptions) => {
     return res.status(result.status).type('html').send(result.html);
   });
 
-  // Registra recusas do OAuth (sem segredos) para diagnosticar clientes como o Muse.
-  app.use(['/register', '/token', '/authorize', '/revoke'], (req: Request, res, next) => {
+  // Registra os pedidos do OAuth (sem segredos) para diagnosticar clientes como o Muse.
+  app.use(['/register', '/token', '/authorize', '/revoke', '/.well-known'], (req: Request, res, next) => {
     const originalJson = res.json.bind(res);
     let errorInfo: unknown;
     res.json = ((body: any) => {
@@ -78,10 +78,9 @@ export const createHttpApp = (options: HttpAppOptions) => {
       return originalJson(body);
     }) as typeof res.json;
     res.on('finish', () => {
-      if (res.statusCode < 400) return;
       const bodyKeys = req.body && typeof req.body === 'object' ? Object.keys(req.body) : [];
-      process.stderr.write(`${new Date().toISOString()} mcp-oauth http_error ${JSON.stringify({
-        path: req.path, method: req.method, status: res.statusCode, ip: req.ip,
+      process.stderr.write(`${new Date().toISOString()} mcp-oauth ${res.statusCode >= 400 ? 'http_error' : 'http'} ${JSON.stringify({
+        path: req.originalUrl.split('?')[0], method: req.method, status: res.statusCode, ip: req.ip,
         ua: String(req.headers['user-agent'] || '').slice(0, 120), contentType: req.headers['content-type'], bodyKeys, ...((errorInfo as object) || {}),
       })}\n`);
     });
@@ -96,6 +95,14 @@ export const createHttpApp = (options: HttpAppOptions) => {
       }
     }
     next();
+  });
+
+  // Alguns clientes procuram o servidor de autorização pela descoberta OpenID ou pelo caminho com /mcp.
+  // Antes caíam no site e recebiam HTML; agora recebem os mesmos metadados OAuth.
+  const asMetadata = createOAuthMetadata({ provider, issuerUrl: publicUrl, scopesSupported: [SCOPE] });
+  app.get(['/.well-known/openid-configuration', '/.well-known/openid-configuration/mcp', '/.well-known/oauth-authorization-server/mcp', '/mcp/.well-known/openid-configuration', '/mcp/.well-known/oauth-authorization-server'], (_req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.json(asMetadata);
   });
 
   app.use(mcpAuthRouter({
