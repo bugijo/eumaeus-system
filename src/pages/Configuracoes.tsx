@@ -17,6 +17,7 @@ import { Save, Settings, Bell, Mail, Clock, TestTube, RotateCcw, Info, Pencil, T
 import { useClinicSettings, useUpdateClinicSettings, useTestEmailSettings, useResetClinicSettings, useTemplateVariables } from '@/api/clinicSettingsApi';
 import { toast } from 'sonner';
 import { serviceApi, ServiceType } from '@/api/serviceApi';
+import { formatServicePrice } from '@/lib/money';
 import { useAuthStore } from '@/stores/authStore';
 import EstablishmentSettings from '@/components/settings/EstablishmentSettings';
 import StaffUsersSettings from '@/components/settings/StaffUsersSettings';
@@ -33,7 +34,7 @@ export default function Configuracoes() {
   const [catalogServices, setCatalogServices] = useState<ServiceType[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogSaving, setCatalogSaving] = useState(false);
-  const [catalogForm, setCatalogForm] = useState({ name: '', description: '', duration: '60', price: '', category: 'CLINICA' });
+  const [catalogForm, setCatalogForm] = useState({ name: '', description: '', duration: '60', price: '', category: 'CLINICA', priceVariable: false });
 
   // Hooks para o sistema de automação
   const { data: settings, isLoading: settingsLoading, error: settingsError } = useClinicSettings();
@@ -49,7 +50,7 @@ export default function Configuracoes() {
     finally { setCatalogLoading(false); }
   };
   React.useEffect(() => { void loadCatalog(); }, []);
-  const emptyCatalogForm = { name: '', description: '', duration: '60', price: '', category: 'CLINICA' };
+  const emptyCatalogForm = { name: '', description: '', duration: '60', price: '', category: 'CLINICA', priceVariable: false };
   const [editingServiceId, setEditingServiceId] = useState<ServiceType['id'] | null>(null);
   const apiErrorMessage = (error: any, fallback: string) => error?.response?.data?.error ?? fallback;
   const handleSaveCatalogService = async () => {
@@ -71,7 +72,7 @@ export default function Configuracoes() {
   };
   const handleEditCatalogService = (service: ServiceType) => {
     setEditingServiceId(service.id);
-    setCatalogForm({ name: service.name, description: service.description ?? '', duration: String(service.duration), price: String(service.price), category: service.category });
+    setCatalogForm({ name: service.name, description: service.description ?? '', duration: String(service.duration), price: String(service.price), category: service.category, priceVariable: !!service.priceVariable });
     document.getElementById('service-name')?.focus();
   };
   const handleCancelCatalogEdit = () => { setEditingServiceId(null); setCatalogForm(emptyCatalogForm); };
@@ -473,7 +474,7 @@ export default function Configuracoes() {
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="space-y-2"><Label htmlFor="service-name">Nome</Label><Input id="service-name" value={catalogForm.name} onChange={e => setCatalogForm(v => ({ ...v, name: e.target.value }))} placeholder="Banho sintético" /></div>
                 <div className="space-y-2"><Label htmlFor="service-category">Categoria</Label><select id="service-category" className="h-10 rounded-md border bg-background px-3" value={catalogForm.category} onChange={e => setCatalogForm(v => ({ ...v, category: e.target.value }))}><option value="CLINICA">Clínica</option><option value="BANHO_TOSA">Banho e tosa</option></select></div>
-                <div className="space-y-2"><Label htmlFor="service-price">Preço (R$)</Label><Input id="service-price" type="number" min="0" step="0.01" value={catalogForm.price} onChange={e => setCatalogForm(v => ({ ...v, price: e.target.value }))} placeholder="0,00" /></div>
+                <div className="space-y-2"><Label htmlFor="service-price">{catalogForm.priceVariable ? 'Preço mínimo (R$)' : 'Preço (R$)'}</Label><Input id="service-price" type="number" min="0" step="0.01" value={catalogForm.price} onChange={e => setCatalogForm(v => ({ ...v, price: e.target.value }))} placeholder="0,00" /><label className="flex items-start gap-2 pt-1 text-sm"><input type="checkbox" className="mt-0.5 h-4 w-4" checked={catalogForm.priceVariable} onChange={e => setCatalogForm(v => ({ ...v, priceVariable: e.target.checked }))} /><span>Preço "a partir de" (varia conforme o animal: porte, pelagem...). O valor final é definido no agendamento.</span></label></div>
                 <div className="space-y-2"><Label htmlFor="service-duration">Duração (minutos)</Label><Input id="service-duration" type="number" min="1" step="1" value={catalogForm.duration} onChange={e => setCatalogForm(v => ({ ...v, duration: e.target.value }))} /></div>
                 <div className="space-y-2 md:col-span-2"><Label htmlFor="service-description">Descrição</Label><Textarea id="service-description" value={catalogForm.description} onChange={e => setCatalogForm(v => ({ ...v, description: e.target.value }))} placeholder="Descrição do serviço" /></div>
               </div>
@@ -483,7 +484,7 @@ export default function Configuracoes() {
               </div>
               <div className="rounded-md border">
                 <div className="border-b px-4 py-3 font-medium">Serviços ativos {catalogLoading ? '(carregando...)' : `(${catalogServices.length})`}</div>
-                {catalogServices.length === 0 && !catalogLoading ? <p className="p-4 text-sm text-muted-foreground">Nenhum serviço cadastrado nesta clínica.</p> : <div className="divide-y">{catalogServices.map(service => <div key={service.id} className={`flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm ${editingServiceId === service.id ? 'bg-muted' : ''}`}><span>{service.name} · {service.category} · {service.duration} min</span><span className="flex items-center gap-2"><span className="tabular-nums">R$ {Number(service.price).toFixed(2).replace('.', ',')}</span><Button size="sm" variant="outline" onClick={() => handleEditCatalogService(service)} aria-label={`Editar ${service.name}`}><Pencil className="h-4 w-4" />Editar</Button><Button size="sm" variant="outline" className="text-destructive" onClick={() => handleDeleteCatalogService(service)} aria-label={`Remover ${service.name}`}><Trash2 className="h-4 w-4" />Remover</Button></span></div>)}</div>}
+                {catalogServices.length === 0 && !catalogLoading ? <p className="p-4 text-sm text-muted-foreground">Nenhum serviço cadastrado nesta clínica.</p> : <div className="divide-y">{catalogServices.map(service => <div key={service.id} className={`flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm ${editingServiceId === service.id ? 'bg-muted' : ''}`}><span>{service.name} · {service.category} · {service.duration} min</span><span className="flex items-center gap-2"><span className="tabular-nums">{formatServicePrice(service)}</span><Button size="sm" variant="outline" onClick={() => handleEditCatalogService(service)} aria-label={`Editar ${service.name}`}><Pencil className="h-4 w-4" />Editar</Button><Button size="sm" variant="outline" className="text-destructive" onClick={() => handleDeleteCatalogService(service)} aria-label={`Remover ${service.name}`}><Trash2 className="h-4 w-4" />Remover</Button></span></div>)}</div>}
               </div>
             </CardContent>
           </Card>

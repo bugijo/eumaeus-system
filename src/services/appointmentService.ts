@@ -6,9 +6,9 @@ export class AppointmentService {
     try {
       const response = await apiClient.post('/appointments', data);
       return response.data;
-    } catch (error) {
+    } catch (error: any) {
       console.error('Erro ao criar agendamento:', error);
-      throw new Error('Falha ao criar agendamento');
+      throw new Error(error?.response?.status === 400 && error.response.data?.error ? error.response.data.error : 'Falha ao criar agendamento');
     }
   }
 
@@ -44,7 +44,7 @@ export class AppointmentService {
         throw new Error('Agendamento não encontrado');
       }
       console.error('Erro ao atualizar agendamento:', error);
-      throw new Error('Falha ao atualizar agendamento');
+      throw new Error(error?.response?.status === 400 && error.response.data?.error ? error.response.data.error : 'Falha ao atualizar agendamento');
     }
   }
 

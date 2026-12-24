@@ -11,6 +11,7 @@ export class ServiceController {
         price: Number(req.body.price),
         category: req.body.category,
         active: req.body.active,
+        priceVariable: req.body.priceVariable === undefined ? undefined : req.body.priceVariable === true,
       });
       return res.status(201).json({ success: true, data: service });
     } catch (error) {
@@ -25,6 +26,7 @@ export class ServiceController {
         ...(req.body.duration !== undefined || req.body.durationMinutes !== undefined
           ? { duration: Number(req.body.duration ?? req.body.durationMinutes) } : {}),
         ...(req.body.price !== undefined ? { price: Number(req.body.price) } : {}),
+        ...(req.body.priceVariable !== undefined ? { priceVariable: req.body.priceVariable === true } : {}),
       });
       if (!service) return res.status(404).json({ error: 'Serviço não encontrado' });
       return res.json({ success: true, data: service });

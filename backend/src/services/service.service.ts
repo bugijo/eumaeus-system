@@ -9,6 +9,7 @@ type CatalogInput = {
   price: number;
   category: string;
   active?: boolean;
+  priceVariable?: boolean;
 };
 
 const toServiceType = (service: {
@@ -19,6 +20,7 @@ const toServiceType = (service: {
   price: unknown;
   category: string;
   active: boolean;
+  priceVariable?: boolean;
 }): ServiceType => ({
   id: service.id,
   name: service.name,
@@ -27,6 +29,7 @@ const toServiceType = (service: {
   price: Number(service.price),
   category: service.category,
   active: service.active,
+  priceVariable: service.priceVariable ?? false,
 });
 
 export class ServiceService {
@@ -75,7 +78,7 @@ export class ServiceService {
     if (!name) throw new Error('Informe o nome do serviço');
     const existing = await prisma.catalogService.findFirst({ where: { name } });
     if (existing?.active) throw new Error('Já existe um serviço com esse nome');
-    const values = { name, description: data.description?.trim() || null, durationMinutes: data.duration, price: data.price, category: data.category.trim(), active: data.active ?? true };
+    const values = { name, description: data.description?.trim() || null, durationMinutes: data.duration, price: data.price, category: data.category.trim(), active: data.active ?? true, priceVariable: data.priceVariable ?? false };
     // Um serviço removido continua no banco (histórico); recriar com o mesmo nome o reativa.
     const service = existing
       ? await prisma.catalogService.update({ where: { id: existing.id }, data: values })
@@ -111,6 +114,7 @@ export class ServiceService {
         ...(data.price !== undefined ? { price: data.price } : {}),
         ...(data.category !== undefined ? { category: data.category.trim() } : {}),
         ...(data.active !== undefined ? { active: data.active } : {}),
+        ...(data.priceVariable !== undefined ? { priceVariable: data.priceVariable } : {}),
       },
     });
     return toServiceType(service);

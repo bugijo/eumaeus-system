@@ -175,7 +175,7 @@ export const registerTools = (server: McpServer, client: EumaeusClient): void =>
 
   server.registerTool('eumaeus_listar_servicos', {
     title: 'Serviços',
-    description: 'Catálogo de serviços (nome, preço, duração). O nome é usado ao agendar.',
+    description: 'Catálogo de serviços (nome, preço, duração). O nome é usado ao agendar. priceVariable: true quer dizer preço "a partir de" (price é o mínimo; o valor final depende do animal).',
     annotations: READ,
   }, () => run(() => client.request('GET', '/api/services')));
 
@@ -248,18 +248,19 @@ export const registerTools = (server: McpServer, client: EumaeusClient): void =>
 
   server.registerTool('eumaeus_agendar', {
     title: 'Agendar',
-    description: 'Cria um agendamento. O pet precisa ser do tutor informado. Para o serviço, use o nome exato do catálogo (eumaeus_listar_servicos).',
+    description: 'Cria um agendamento. O pet precisa ser do tutor informado. Para o serviço, use o nome exato do catálogo (eumaeus_listar_servicos). Se o serviço tiver preço "a partir de" (priceVariable), informe valor quando o usuário disser quanto cobrar; sem valor, fica o mínimo. Não invente valor.',
     inputSchema: {
       tutorId: z.number().int().positive(),
       petId: z.number().int().positive(),
       data: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       hora: z.string().regex(/^\d{2}:\d{2}$/),
       servico: z.string().optional(),
+      valor: z.number().nonnegative().optional().describe('Valor em reais, só para serviço de preço "a partir de"'),
       observacoes: z.string().optional(),
     },
     annotations: WRITE,
-  }, ({ tutorId, petId, data, hora, servico, observacoes }) => run(() => client.request('POST', '/api/appointments', {
-    body: onlyDefined({ tutorId, petId, date: data, time: hora, serviceType: servico, notes: observacoes }),
+  }, ({ tutorId, petId, data, hora, servico, valor, observacoes }) => run(() => client.request('POST', '/api/appointments', {
+    body: onlyDefined({ tutorId, petId, date: data, time: hora, serviceType: servico, servicePrice: valor, notes: observacoes }),
   })));
 
   server.registerTool('eumaeus_status_agendamento', {

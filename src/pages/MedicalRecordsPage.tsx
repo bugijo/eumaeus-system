@@ -11,6 +11,8 @@ import { Calendar, FileText, Pill, User, ArrowLeft, DollarSign, Receipt } from '
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { toast } from 'sonner';
+import { AppointmentService } from '../services/appointmentService';
+import { formatBRL } from '@/lib/money';
 import { petAgeLabel } from '@/lib/utils';
 
 const MedicalRecordsPage = () => {
@@ -42,6 +44,14 @@ const MedicalRecordsPage = () => {
   };
 
   const handleGenerateInvoice = async (appointmentId: number) => {
+    // Preço "a partir de": depois da fatura o valor não muda, então confirma antes.
+    try {
+      const appointment: any = await AppointmentService.findById(appointmentId);
+      if (appointment?.servicePriceVariable && appointment.servicePrice != null) {
+        const ok = window.confirm(`${appointment.serviceType ?? 'Serviço'}: ${formatBRL(appointment.servicePrice)} (mínimo ${formatBRL(appointment.serviceBasePrice)}).\n\nDepois de gerar a fatura, esse valor não pode mais ser alterado. Se precisar ajustar, cancele e edite o agendamento primeiro.\n\nGerar a fatura com esse valor?`);
+        if (!ok) return;
+      }
+    } catch { /* sem a conferência, segue como antes */ }
     try {
       const invoice = await createInvoiceMutation.mutateAsync(appointmentId);
       toast.success('Fatura gerada com sucesso!');

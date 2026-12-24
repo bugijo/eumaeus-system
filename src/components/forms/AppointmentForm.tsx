@@ -9,7 +9,8 @@ import { useToast } from '@/components/ui/use-toast';
 import { useCreateAppointment, useUpdateAppointment, useDeleteAppointment } from '@/api/appointmentApi';
 import { usePets } from '@/api/petApi';
 import { useQuery } from '@tanstack/react-query';
-import { serviceApi } from '@/api/serviceApi';
+import { serviceApi, type ServiceType } from '@/api/serviceApi';
+import { formatBRL, formatServicePrice } from '@/lib/money';
 
 // Schema de validação para agendamento
 const appointmentSchema = z.object({
@@ -18,7 +19,8 @@ const appointmentSchema = z.object({
   serviceType: z.string().min(1, 'Tipo de serviço é obrigatório'),
   date: z.string().min(1, 'Data é obrigatória'),
   time: z.string().min(1, 'Horário é obrigatório'),
-  status: z.enum(['Agendado', 'Confirmado', 'Cancelado']).default('Agendado')
+  status: z.enum(['Agendado', 'Confirmado', 'Cancelado']).default('Agendado'),
+  servicePrice: z.string().optional()
 });
 
 type AppointmentFormData = z.infer<typeof appointmentSchema>;
@@ -46,7 +48,9 @@ export function AppointmentForm({ appointment, onSuccess, onCancel }: Appointmen
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-    reset
+    reset,
+    watch,
+    setValue
   } = useForm<z.input<typeof appointmentSchema>, unknown, AppointmentFormData>({
     resolver: zodResolver(appointmentSchema),
     defaultValues: appointment ? {
@@ -55,18 +59,40 @@ export function AppointmentForm({ appointment, onSuccess, onCancel }: Appointmen
       serviceType: appointment.serviceType || '',
       date: appointment.date || '',
       time: appointment.time || '',
-      status: appointment.status || 'Agendado'
+      status: appointment.status || 'Agendado',
+      servicePrice: appointment.servicePrice != null ? String(appointment.servicePrice) : ''
     } : {
       petId: '',
       tutorId: '',
       serviceType: '',
       date: '',
       time: '',
-      status: 'Agendado'
+      status: 'Agendado',
+      servicePrice: ''
     }
   });
 
+  const selectedServiceName = watch('serviceType');
+  const selectedService = catalogServices.find(service => service.name === selectedServiceName);
+  // Preço "a partir de": no agendamento existente vale o mínimo guardado nele; no novo, o do catálogo.
+  const priceIsVariable = isEditing ? !!appointment?.servicePriceVariable : !!selectedService?.priceVariable;
+  const minimumPrice = isEditing ? appointment?.serviceBasePrice : selectedService?.price;
+  const priceLocked = isEditing && !!appointment?.hasInvoice;
+  React.useEffect(() => {
+    // Ao escolher um serviço variável num agendamento novo, começa pelo mínimo.
+    if (!isEditing && selectedService?.priceVariable) setValue('servicePrice', String(selectedService.price));
+  }, [isEditing, selectedService?.name, selectedService?.price, selectedService?.priceVariable, setValue]);
+
   const onSubmit = async (data: AppointmentFormData) => {
+    let servicePrice: number | undefined;
+    if (priceIsVariable && !priceLocked) {
+      servicePrice = Number(String(data.servicePrice ?? '').replace(',', '.'));
+      if (!data.servicePrice || !Number.isFinite(servicePrice) || servicePrice < 0) {
+        toast({ title: 'Informe o valor do serviço', description: 'Este serviço tem preço "a partir de": diga quanto vai ser cobrado.', variant: 'destructive' });
+        return;
+      }
+      if (minimumPrice != null && servicePrice < Number(minimumPrice) && !window.confirm(`O valor ${formatBRL(servicePrice)} está abaixo do mínimo de ${formatBRL(minimumPrice)}. Salvar mesmo assim?`)) return;
+    }
     try {
       const appointmentData = {
         petId: parseInt(data.petId),
@@ -74,7 +100,8 @@ export function AppointmentForm({ appointment, onSuccess, onCancel }: Appointmen
         date: data.date,
         time: data.time,
         serviceType: data.serviceType,
-        status: data.status
+        status: data.status,
+        ...(servicePrice !== undefined ? { servicePrice } : {})
       };
       
       if (isEditing) {
@@ -100,11 +127,11 @@ export function AppointmentForm({ appointment, onSuccess, onCancel }: Appointmen
       
       reset();
       onSuccess();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Erro ao salvar agendamento:', error);
       toast({
         title: 'Erro',
-        description: `Ocorreu um erro ao ${isEditing ? 'atualizar' : 'criar'} o agendamento. Tente novamente.`,
+        description: error?.response?.data?.error ?? (error?.message && !String(error.message).startsWith('Falha ao') ? error.message : undefined) ?? `Ocorreu um erro ao ${isEditing ? 'atualizar' : 'criar'} o agendamento. Tente novamente.`,
         variant: 'destructive'
       });
     }
@@ -135,7 +162,7 @@ export function AppointmentForm({ appointment, onSuccess, onCancel }: Appointmen
   // Opções para os selects
   const serviceOptions = catalogServices.filter(service => service.isActive ?? (service as ServiceType & { active?: boolean }).active !== false).map(service => ({
     value: service.name,
-    label: `${service.name} — ${service.category} — ${service.duration} min — R$ ${Number(service.price).toFixed(2).replace('.', ',')}`,
+    label: `${service.name} — ${service.category} — ${service.duration} min — ${formatServicePrice(service)}`,
   }));
 
   const statusOptions = [
@@ -194,6 +221,25 @@ export function AppointmentForm({ appointment, onSuccess, onCancel }: Appointmen
           options={serviceOptions}
           placeholder="Selecione o serviço"
         />
+
+        {priceIsVariable && (
+          <div className="md:col-span-2 rounded-md border border-amber-200 bg-amber-50 p-3">
+            <InputField
+              label="Valor do serviço (R$)"
+              type="number"
+              min="0"
+              step="0.01"
+              {...register('servicePrice')}
+              disabled={priceLocked}
+              required
+            />
+            <p className="mt-1 text-xs text-amber-800">
+              {priceLocked
+                ? 'A fatura já foi gerada: o valor não muda mais.'
+                : `Preço "a partir de"${minimumPrice != null ? ` ${formatBRL(minimumPrice)}` : ''}. Ajuste conforme o animal (porte, pelagem, subpelo). Dá para corrigir quando ele chegar, antes de gerar a fatura.`}
+            </p>
+          </div>
+        )}
 
         <SelectField
           label="Status"

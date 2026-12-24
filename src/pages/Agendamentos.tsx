@@ -16,6 +16,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { LegacyMedicalRecordForm } from '../components/forms/MedicalRecordForm';
 import { combineAppointmentDateTime } from '../lib/utils';
 import { useAssignSpecialist, useConfirmSpecialistAssignment, useSpecialists } from '../api/specialistApi';
+import { formatBRL } from '@/lib/money';
 import '../styles/calendar.css';
 
 export default function Agendamentos() {
@@ -254,6 +255,9 @@ export default function Agendamentos() {
             <div className="space-y-4">
               <div className="text-sm text-gray-600">
                 <p><strong>Serviço:</strong> {selectedAppointment.serviceType}</p>
+                {selectedAppointment.servicePrice != null && (
+                  <p><strong>Valor:</strong> {formatBRL(selectedAppointment.servicePrice)}{selectedAppointment.servicePriceVariable && selectedAppointment.serviceBasePrice != null ? ` (mínimo ${formatBRL(selectedAppointment.serviceBasePrice)}${selectedAppointment.hasInvoice ? '' : ' · ajuste em Editar'})` : ''}</p>
+                )}
                 <p><strong>Data:</strong> {selectedAppointment.date}</p>
                 <p><strong>Horário:</strong> {selectedAppointment.time}</p>
                 <p><strong>Status atual:</strong> {selectedAppointment.status || 'SCHEDULED'}</p>

@@ -17,7 +17,7 @@ export function handleError(error: unknown, res: Response, customMessage?: strin
 }
 
 export function handleValidationError(error: unknown, res: Response): Response {
-  if (error instanceof InvalidAppointmentStatusError) {
+  if (error instanceof InvalidAppointmentStatusError || (error instanceof Error && error.name === 'AppointmentRuleError')) {
     return res.status(400).json({ error: error.message });
   }
 

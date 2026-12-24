@@ -8,6 +8,8 @@ export interface ServiceType {
   price: number;
   category: string;
   isActive: boolean;
+  /** Preço "a partir de": price é o mínimo; o valor final vai em cada agendamento. */
+  priceVariable?: boolean;
 }
 
 export interface ServiceCategory {
@@ -16,11 +18,11 @@ export interface ServiceCategory {
 }
 
 export const serviceApi = {
-  createService: async (data: { name: string; description?: string; duration: number; price: number; category: string }) => {
+  createService: async (data: { name: string; description?: string; duration: number; price: number; category: string; priceVariable?: boolean }) => {
     const response = await apiClient.post('/services', data);
     return response.data.data as ServiceType;
   },
-  updateService: async (id: string | number, data: { name?: string; description?: string; duration?: number; price?: number; category?: string }) => {
+  updateService: async (id: string | number, data: { name?: string; description?: string; duration?: number; price?: number; category?: string; priceVariable?: boolean }) => {
     const response = await apiClient.put(`/services/${id}`, data);
     return response.data.data as ServiceType;
   },

@@ -7,6 +7,10 @@ export interface Appointment {
   time: string; // formato "HH:mm"
   status: string; // ex: "SCHEDULED", "CONFIRMED", "CANCELLED", "COMPLETED"
   serviceType?: string | null;
+  servicePrice?: number | null; // valor cobrado do serviço
+  serviceBasePrice?: number | null; // mínimo do catálogo, quando o preço é "a partir de"
+  servicePriceVariable?: boolean;
+  hasInvoice?: boolean;
   notes?: string; // Notas opcionais
   createdAt: Date;
   updatedAt: Date;

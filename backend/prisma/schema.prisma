@@ -229,6 +229,8 @@ model Service {
   clinicId         Int?
   resultCenterId   Int?
   catalogServiceId Int?
+  // Preço mínimo do catálogo no momento do agendamento (só em serviço de preço variável).
+  basePrice        Decimal? @db.Decimal(12, 2)
 
   // Relacionamento: O serviço está vinculado a um agendamento
   appointmentId   Int
@@ -250,6 +252,8 @@ model CatalogService {
   durationMinutes Int
   category        String
   active          Boolean  @default(true)
+  // Preço "a partir de": o valor final é definido em cada agendamento (porte, pelagem...).
+  priceVariable   Boolean  @default(false)
 
   appointments    Service[]
   coveredPackages ServicePackage[] @relation("PackageCoverage")

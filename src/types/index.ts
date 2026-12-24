@@ -50,6 +50,10 @@ export interface Appointment {
   tutor?: Tutor;
   medicalRecord?: MedicalRecord;
   services?: Service[];
+  servicePrice?: number | null;
+  serviceBasePrice?: number | null;
+  servicePriceVariable?: boolean;
+  hasInvoice?: boolean;
 }
 
 export interface MedicalRecord {
@@ -100,6 +104,7 @@ export interface CreateAppointmentData {
   time: string; // formato "HH:mm"
   serviceType: string; // ex: "Consulta", "Vacina", "Cirurgia"
   status: string; // ex: "Agendado", "Confirmado", "Cancelado"
+  servicePrice?: number; // só vale para serviço de preço "a partir de"
 }
 
 export interface UpdateAppointmentData extends Partial<CreateAppointmentData> {
