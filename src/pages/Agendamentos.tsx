@@ -256,7 +256,7 @@ export default function Agendamentos() {
               <div className="text-sm text-gray-600">
                 <p><strong>Serviço:</strong> {selectedAppointment.serviceType}</p>
                 {selectedAppointment.servicePrice != null && (
-                  <p><strong>Valor:</strong> {formatBRL(selectedAppointment.servicePrice)}{selectedAppointment.servicePriceVariable && selectedAppointment.serviceBasePrice != null ? ` (mínimo ${formatBRL(selectedAppointment.serviceBasePrice)}${selectedAppointment.hasInvoice ? '' : ' · ajuste em Editar'})` : ''}</p>
+                  <p><strong>Valor:</strong> {formatBRL(selectedAppointment.servicePrice)}{selectedAppointment.servicePriceVariable && selectedAppointment.serviceBasePrice != null ? ` (mínimo ${formatBRL(selectedAppointment.serviceBasePrice)}${selectedAppointment.hasInvoice || selectedAppointment.serviceCharged ? ' · já cobrado' : ' · ajuste em Editar'})` : ''}</p>
                 )}
                 <p><strong>Data:</strong> {selectedAppointment.date}</p>
                 <p><strong>Horário:</strong> {selectedAppointment.time}</p>

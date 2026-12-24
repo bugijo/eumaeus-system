@@ -239,6 +239,7 @@ model Service {
   catalogService  CatalogService?  @relation(fields: [catalogServiceId], references: [id], onDelete: SetNull)
   packageSessions PackageSession[]
   invoiceItems    InvoiceItem[]
+  saleItems       SaleItem[]
 }
 
 model CatalogService {
@@ -612,6 +613,8 @@ model SaleItem {
   clinicId    Int
   saleId      Int
   productId   Int?
+  // Serviço de um agendamento cobrado no caixa (sem estoque; preço vem do agendamento).
+  serviceId   Int?
   description String
   barcode     String?
   quantity    Int
@@ -619,8 +622,10 @@ model SaleItem {
   total       Decimal  @db.Decimal(12, 2)
   sale        Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
   product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  service     Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
 
   @@index([clinicId, saleId])
+  @@index([serviceId])
 }
 
 model SalePayment {

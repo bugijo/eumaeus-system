@@ -11,6 +11,7 @@ export interface Appointment {
   serviceBasePrice?: number | null; // mínimo do catálogo, quando o preço é "a partir de"
   servicePriceVariable?: boolean;
   hasInvoice?: boolean;
+  serviceCharged?: boolean; // já cobrado no caixa
   notes?: string; // Notas opcionais
   createdAt: Date;
   updatedAt: Date;

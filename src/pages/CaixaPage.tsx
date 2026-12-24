@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Banknote, Camera, CreditCard, Minus, Plus, Printer, QrCode, ScanBarcode, ShoppingCart, Trash2, XCircle } from 'lucide-react';
+import { Banknote, Camera, CreditCard, Minus, Plus, Printer, QrCode, ScanBarcode, ShoppingCart, Stethoscope, Trash2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useProducts, type Product } from '@/api/productApi';
 import { useResultCenters } from '@/api/financialApi';
 import { useMyAccess } from '@/api/userApi';
-import { saleApi, useCancelSale, useCreateSale, useSales, type Sale, type SalePaymentMethod } from '@/api/saleApi';
+import { saleApi, useCancelSale, useChargeableServices, useCreateSale, useSales, type ChargeableService, type Sale, type SalePaymentMethod } from '@/api/saleApi';
 import CameraBarcodeScanner from '@/components/barcode/CameraBarcodeScanner';
 import { useCurrentCash, type CashSession } from '@/api/cashApi';
 import { CashSessionBar, ClosedCashDialog, OpenCashCard } from '@/components/cash/CashSessionPanel';
@@ -24,6 +24,7 @@ const priceOf = (product: Product) => Number(product.salePrice ?? product.costPr
 const parseMoney = (value: string) => Number(String(value || '0').replace(/\./g, '').replace(',', '.')) || 0;
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
 const errorText = (error: unknown) => (error as any)?.response?.data?.error || (error as Error)?.message || 'Falha inesperada';
+const shortDateTime = (value: string) => new Date(value).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
 const newKey = () => (crypto?.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
 const METHODS: Array<{ value: SalePaymentMethod; label: string; icon: typeof Banknote }> = [
@@ -48,6 +49,11 @@ export default function CaixaPage() {
   const cancelSale = useCancelSale();
 
   const [cart, setCart] = useState<CartLine[]>([]);
+  // Serviços de agendamento no carrinho: preço do agendamento, quantidade 1, sem estoque.
+  const [serviceCart, setServiceCart] = useState<ChargeableService[]>([]);
+  const { data: chargeable = [], isLoading: chargeableLoading } = useChargeableServices();
+  const pendingCharges = chargeable.filter((item) => !serviceCart.some((line) => line.serviceId === item.serviceId));
+  const hasItems = cart.length > 0 || serviceCart.length > 0;
   const [search, setSearch] = useState('');
   const [discount, setDiscount] = useState('');
   const [payments, setPayments] = useState<PaymentLine[]>([]);
@@ -101,7 +107,7 @@ export default function CaixaPage() {
     return products.filter((product) => product.name.toLowerCase().includes(term) || (product.barcode || '').includes(term)).slice(0, 8);
   }, [products, search]);
 
-  const subtotal = cart.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0);
+  const subtotal = cart.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0) + serviceCart.reduce((sum, line) => sum + line.price, 0);
   const discountValue = Math.min(parseMoney(discount), subtotal);
   const total = Math.max(subtotal - discountValue, 0);
   const paid = payments.reduce((sum, payment) => sum + parseMoney(payment.amount), 0);
@@ -115,16 +121,19 @@ export default function CaixaPage() {
   };
 
   const resetSale = () => {
-    setCart([]); setPayments([]); setDiscount(''); setCenterId('auto'); setIdempotencyKey(newKey()); focusScan();
+    setCart([]); setServiceCart([]); setPayments([]); setDiscount(''); setCenterId('auto'); setIdempotencyKey(newKey()); focusScan();
   };
 
   const finalize = async () => {
-    if (!cart.length) { toast.error('O carrinho está vazio'); return; }
+    if (!hasItems) { toast.error('O carrinho está vazio'); return; }
     if (missing > 0.004) { toast.error(`Falta receber ${brl(missing)}`); return; }
     if (changeInvalid) { toast.error('Troco só é possível em pagamento com dinheiro'); return; }
     try {
       const sale = await createSale.mutateAsync({
-        items: cart.map((line) => ({ productId: line.product.id, quantity: line.quantity, unitPrice: line.unitPrice })),
+        items: [
+          ...cart.map((line) => ({ productId: line.product.id, quantity: line.quantity, unitPrice: line.unitPrice })),
+          ...serviceCart.map((line) => ({ serviceId: line.serviceId, quantity: 1 as const })),
+        ],
         payments: payments.filter((payment) => parseMoney(payment.amount) > 0).map((payment) => ({ method: payment.method, amount: parseMoney(payment.amount) })),
         discount: discountValue,
         resultCenterId: centerId !== 'auto' ? Number(centerId) : undefined,
@@ -215,10 +224,51 @@ export default function CaixaPage() {
           </Card>
 
           <Card>
-            <CardHeader className="pb-2"><CardTitle className="text-lg">Carrinho ({cart.reduce((sum, line) => sum + line.quantity, 0)} itens)</CardTitle></CardHeader>
+            <CardHeader className="pb-2">
+              <CardTitle className="flex items-center gap-2 text-lg"><Stethoscope className="h-5 w-5 text-primary" /> Atendimentos a cobrar</CardTitle>
+              <CardDescription>Serviços agendados nos últimos 7 dias que ainda não foram cobrados. O valor é o do agendamento: para mudar, edite o agendamento antes.</CardDescription>
+            </CardHeader>
             <CardContent>
-              {!cart.length ? (
-                <p className="py-10 text-center text-muted-foreground">Nenhum item. Bipe um produto para começar.</p>
+              {chargeableLoading ? <p className="text-sm text-muted-foreground">Carregando atendimentos…</p>
+                : !pendingCharges.length ? <p className="text-sm text-muted-foreground">Nenhum atendimento pendente de cobrança.</p>
+                : (
+                <div className="max-h-64 divide-y overflow-y-auto rounded-md border">
+                  {pendingCharges.map((item) => (
+                    <div key={item.serviceId} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
+                      <span className="min-w-[180px] flex-1">
+                        <span className="font-medium">{item.name}{item.petName ? ` — ${item.petName}` : ''}</span>
+                        <span className="block text-xs text-muted-foreground">{item.tutorName ?? 'Tutor'} · {shortDateTime(item.appointmentDate)}{item.basePrice != null ? ` · mínimo ${brl(item.basePrice)}` : ''}</span>
+                      </span>
+                      <span className="flex items-center gap-2">
+                        <span className="font-semibold tabular-nums">{brl(item.price)}</span>
+                        <Button size="sm" variant="outline" onClick={() => setServiceCart((current) => [...current, item])}>Cobrar</Button>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2"><CardTitle className="text-lg">Carrinho ({cart.reduce((sum, line) => sum + line.quantity, 0) + serviceCart.length} itens)</CardTitle></CardHeader>
+            <CardContent>
+              {serviceCart.length > 0 && (
+                <div className="divide-y border-b">
+                  {serviceCart.map((line) => (
+                    <div key={`s-${line.serviceId}`} className="flex flex-wrap items-center gap-3 py-3">
+                      <div className="min-w-[160px] flex-1">
+                        <p className="font-medium">{line.name}{line.petName ? ` — ${line.petName}` : ''}</p>
+                        <p className="text-xs text-muted-foreground">Atendimento de {shortDateTime(line.appointmentDate)}{line.tutorName ? ` · ${line.tutorName}` : ''}</p>
+                      </div>
+                      <span className="w-24 text-right font-semibold">{brl(line.price)}</span>
+                      <Button size="icon" variant="ghost" aria-label="Remover atendimento" onClick={() => setServiceCart((current) => current.filter((item) => item.serviceId !== line.serviceId))}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {!hasItems ? (
+                <p className="py-10 text-center text-muted-foreground">Nenhum item. Bipe um produto ou cobre um atendimento.</p>
               ) : (
                 <div className="divide-y">
                   {cart.map((line, index) => (
@@ -256,7 +306,7 @@ export default function CaixaPage() {
 
             <div className="grid grid-cols-2 gap-2">
               {METHODS.map(({ value, label, icon: Icon }) => (
-                <Button key={value} variant="outline" onClick={() => addPayment(value)} disabled={!cart.length}><Icon className="mr-2 h-4 w-4" />{label}</Button>
+                <Button key={value} variant="outline" onClick={() => addPayment(value)} disabled={!hasItems}><Icon className="mr-2 h-4 w-4" />{label}</Button>
               ))}
             </div>
 
@@ -286,10 +336,10 @@ export default function CaixaPage() {
               </div>
             )}
 
-            <Button className="h-12 w-full text-lg" onClick={finalize} disabled={!cart.length || createSale.isPending}>
+            <Button className="h-12 w-full text-lg" onClick={finalize} disabled={!hasItems || createSale.isPending}>
               {createSale.isPending ? 'Registrando…' : `Finalizar venda (F9)`}
             </Button>
-            {cart.length > 0 && <Button variant="ghost" className="w-full" onClick={resetSale}>Limpar venda</Button>}
+            {hasItems && <Button variant="ghost" className="w-full" onClick={resetSale}>Limpar venda</Button>}
           </CardContent>
         </Card>
       </div>

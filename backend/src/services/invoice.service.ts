@@ -51,6 +51,12 @@ export class InvoiceService {
         throw new Error('Este agendamento já possui uma fatura');
       }
 
+      // Já cobrado no caixa (venda não cancelada): faturar de novo cobraria duas vezes.
+      const chargedInCash = await tx.saleItem.count({ where: { serviceId: { in: (appointment.services || []).map((service: any) => service.id) }, sale: { status: { not: 'CANCELLED' } } } });
+      if (chargedInCash > 0) {
+        throw new Error('Este atendimento já foi cobrado no caixa');
+      }
+
       // 2. Criar a fatura
       const invoice = await tx.invoice.create({
         data: {

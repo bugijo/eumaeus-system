@@ -54,6 +54,7 @@ export interface Appointment {
   serviceBasePrice?: number | null;
   servicePriceVariable?: boolean;
   hasInvoice?: boolean;
+  serviceCharged?: boolean;
 }
 
 export interface MedicalRecord {

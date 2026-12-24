@@ -13,6 +13,10 @@ export const saleController = {
     try { return res.json(await SaleService.list({ from: req.query.from as string | undefined, to: req.query.to as string | undefined })); }
     catch (error) { return res.status(500).json({ error: message(error, 'Falha ao listar vendas') }); }
   },
+  async chargeableServices(req: Request, res: Response) {
+    try { return res.json(await SaleService.listChargeableServices({ days: req.query.days ? Number(req.query.days) : undefined })); }
+    catch (error) { return res.status(500).json({ error: message(error, 'Falha ao listar atendimentos a cobrar') }); }
+  },
   async getById(req: Request, res: Response) {
     const sale = await SaleService.getById(Number(req.params.id));
     return sale ? res.json(sale) : res.status(404).json({ error: 'Venda não encontrada' });

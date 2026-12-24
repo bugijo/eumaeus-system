@@ -77,7 +77,7 @@ export function AppointmentForm({ appointment, onSuccess, onCancel }: Appointmen
   // Preço "a partir de": no agendamento existente vale o mínimo guardado nele; no novo, o do catálogo.
   const priceIsVariable = isEditing ? !!appointment?.servicePriceVariable : !!selectedService?.priceVariable;
   const minimumPrice = isEditing ? appointment?.serviceBasePrice : selectedService?.price;
-  const priceLocked = isEditing && !!appointment?.hasInvoice;
+  const priceLocked = isEditing && (!!appointment?.hasInvoice || !!appointment?.serviceCharged);
   React.useEffect(() => {
     // Ao escolher um serviço variável num agendamento novo, começa pelo mínimo.
     if (!isEditing && selectedService?.priceVariable) setValue('servicePrice', String(selectedService.price));
@@ -235,8 +235,8 @@ export function AppointmentForm({ appointment, onSuccess, onCancel }: Appointmen
             />
             <p className="mt-1 text-xs text-amber-800">
               {priceLocked
-                ? 'A fatura já foi gerada: o valor não muda mais.'
-                : `Preço "a partir de"${minimumPrice != null ? ` ${formatBRL(minimumPrice)}` : ''}. Ajuste conforme o animal (porte, pelagem, subpelo). Dá para corrigir quando ele chegar, antes de gerar a fatura.`}
+                ? (appointment?.serviceCharged ? 'Já cobrado no caixa: o valor não muda mais (cancele a venda para corrigir).' : 'A fatura já foi gerada: o valor não muda mais.')
+                : `Preço "a partir de"${minimumPrice != null ? ` ${formatBRL(minimumPrice)}` : ''}. Ajuste conforme o animal (porte, pelagem, subpelo). Dá para corrigir quando ele chegar, antes de cobrar no caixa.`}
             </p>
           </div>
         )}

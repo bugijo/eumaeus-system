@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import CaixaPage from '../CaixaPage';
 import { useProducts } from '../../api/productApi';
 import { useResultCenters } from '../../api/financialApi';
-import { saleApi, useCancelSale, useCreateSale, useSales } from '../../api/saleApi';
+import { saleApi, useCancelSale, useChargeableServices, useCreateSale, useSales } from '../../api/saleApi';
 
 vi.mock('@/api/userApi', async (importOriginal) => ({ ...(await importOriginal<any>()), useMyAccess: () => ({ data: undefined }) }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -25,12 +25,15 @@ vi.mock('@/api/cashApi', () => ({
 vi.mock('../../api/saleApi', () => ({
   saleApi: { byBarcode: vi.fn() },
   useSales: vi.fn(),
+  useChargeableServices: vi.fn(),
   useCreateSale: vi.fn(),
   useCancelSale: vi.fn(),
 }));
 
 const racao = { id: 1, name: 'Ração Premium 1kg', supplier: '', quantity: 10, costPrice: 30, salePrice: 49.9, barcode: '7891000100103', expirationDate: '' };
 const petisco = { id: 2, name: 'Petisco Bifinho', supplier: '', quantity: 1, costPrice: 5, salePrice: 9.5, barcode: '7891000200200', expirationDate: '' };
+
+const banhoThor = { serviceId: 21, name: 'Banho G', price: 150, basePrice: 90, appointmentId: 8, appointmentDate: '2026-12-24T13:00:00.000Z', appointmentStatus: 'COMPLETED', petName: 'Thor', tutorId: 2, tutorName: 'Ana Tutora' };
 
 describe('Caixa (PDV)', () => {
   const mutateAsync = vi.fn();
@@ -40,6 +43,7 @@ describe('Caixa (PDV)', () => {
     cashState.data = OPEN_SESSION;
     vi.mocked(useResultCenters).mockReturnValue({ data: [] } as any);
     vi.mocked(useSales).mockReturnValue({ data: [] } as any);
+    vi.mocked(useChargeableServices).mockReturnValue({ data: [banhoThor], isLoading: false } as any);
     vi.mocked(useCancelSale).mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as any);
     mutateAsync.mockResolvedValue({ id: 9, number: 1, createdAt: new Date().toISOString(), status: 'COMPLETED', subtotal: '99.80', discount: '0', total: '99.80', change: '0.20', items: [], payments: [] });
     vi.mocked(useCreateSale).mockReturnValue({ mutateAsync, isPending: false } as any);
@@ -82,6 +86,22 @@ describe('Caixa (PDV)', () => {
       idempotencyKey: expect.any(String),
     }));
   });
+  it('cobra um atendimento junto com produto: envia serviceId sem preço e soma o valor do agendamento', async () => {
+    const user = userEvent.setup();
+    render(<CaixaPage />);
+    expect(screen.getByText('Banho G — Thor')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cobrar' }));
+    await user.type(screen.getByLabelText('Código de barras ou nome do produto'), '7891000100103{enter}');
+    expect(screen.getByText('Carrinho (2 itens)')).toBeInTheDocument();
+    expect(screen.getByText('Nenhum atendimento pendente de cobrança.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /PIX/ }));
+    await user.click(screen.getByRole('button', { name: /Finalizar venda/ }));
+    expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({
+      items: [{ productId: 1, quantity: 1, unitPrice: 49.9 }, { serviceId: 21, quantity: 1 }],
+      payments: [{ method: 'PIX', amount: 199.9 }],
+    }));
+  });
+
   it('sem caixa aberto, pede a abertura e esconde a venda', () => {
     cashState.data = null;
     render(<CaixaPage />);

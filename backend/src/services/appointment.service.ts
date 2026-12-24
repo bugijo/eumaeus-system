@@ -20,7 +20,7 @@ const parsePrice = (value: unknown): number | undefined => {
   return Math.round(price * 100) / 100;
 };
 
-type PricedService = { price: unknown; basePrice?: unknown | null };
+type PricedService = { price: unknown; basePrice?: unknown | null; saleItems?: unknown[] };
 /** Valor cobrado, mínimo do catálogo e se o preço é variável, a partir do 1º serviço do agendamento. */
 const priceSummary = (services?: PricedService[], invoice?: { id: number } | null) => {
   const first = services?.[0];
@@ -29,8 +29,11 @@ const priceSummary = (services?: PricedService[], invoice?: { id: number } | nul
     serviceBasePrice: first?.basePrice != null ? Number(first.basePrice) : null,
     servicePriceVariable: first?.basePrice != null,
     hasInvoice: !!invoice,
+    // Cobrado no caixa (venda não cancelada): o valor também fica travado.
+    serviceCharged: !!first?.saleItems?.length,
   };
 };
+const ACTIVE_SALE_ITEMS = { where: { sale: { status: { not: 'CANCELLED' } } }, select: { id: true } };
 
 export class AppointmentService {
   static async getAllAppointments(): Promise<Appointment[]> {
@@ -55,7 +58,8 @@ export class AppointmentService {
               name: true,
               price: true,
               basePrice: true,
-              catalogServiceId: true
+              catalogServiceId: true,
+              saleItems: ACTIVE_SALE_ITEMS
             }
           },
           invoice: { select: { id: true } }
@@ -170,7 +174,8 @@ export class AppointmentService {
             select: {
               name: true,
               price: true,
-              basePrice: true
+              basePrice: true,
+              saleItems: ACTIVE_SALE_ITEMS
             }
           },
           invoice: { select: { id: true } }
@@ -214,11 +219,12 @@ export class AppointmentService {
 
       const updatedAppointment = await prisma.$transaction(async (tx: any) => {
         if (newPrice !== undefined) {
-          const current = await tx.appointment.findFirst({ where: { id }, select: { invoice: { select: { id: true } }, services: { select: { id: true, price: true, basePrice: true }, orderBy: { id: 'asc' }, take: 1 } } });
+          const current = await tx.appointment.findFirst({ where: { id }, select: { invoice: { select: { id: true } }, services: { select: { id: true, price: true, basePrice: true, saleItems: ACTIVE_SALE_ITEMS }, orderBy: { id: 'asc' }, take: 1 } } });
           if (!current) return null;
           const service = current.services?.[0];
           if (service && Number(service.price) !== newPrice) {
             if (current.invoice) throw new AppointmentRuleError('A fatura deste agendamento já foi gerada; o valor não pode mais mudar');
+            if (service.saleItems?.length) throw new AppointmentRuleError('Este atendimento já foi cobrado no caixa; o valor não pode mais mudar');
             if (service.basePrice == null) throw new AppointmentRuleError('Este serviço tem preço fixo no catálogo');
             await tx.service.update({ where: { id: service.id }, data: { price: newPrice } });
           }
@@ -228,7 +234,7 @@ export class AppointmentService {
         if (before && updatePayload.appointmentDate && before.appointmentDate?.getTime?.() === updatePayload.appointmentDate.getTime()) delete updatePayload.appointmentDate;
         if (before && updatePayload.status && before.status === updatePayload.status) delete updatePayload.status;
         const scheduleChanged = Object.keys(updatePayload).length > 0;
-        const updated = await tx.appointment.update({ where: { id }, data: updatePayload, include: { pet: { select: { id: true, name: true } }, tutor: { select: { id: true, name: true } }, services: { select: { name: true, price: true, basePrice: true }, orderBy: { id: 'asc' } }, invoice: { select: { id: true } } } });
+        const updated = await tx.appointment.update({ where: { id }, data: updatePayload, include: { pet: { select: { id: true, name: true } }, tutor: { select: { id: true, name: true } }, services: { select: { name: true, price: true, basePrice: true, saleItems: ACTIVE_SALE_ITEMS }, orderBy: { id: 'asc' } }, invoice: { select: { id: true } } } });
         if (scheduleChanged) await CommunicationService.cancelForAppointmentTx(tx, id);
         if (updatePayload.appointmentDate) {
           await CommunicationService.enqueue(tx, { tutorId: updated.tutorId, appointmentId: id, eventType: 'APPOINTMENT_RESCHEDULED', category: 'BASIC', payload: { appointmentId: id, appointmentDate: updated.appointmentDate.toISOString() }, dedupeKey: `appointment:${id}:rescheduled:${updated.appointmentDate.toISOString()}` });

@@ -81,7 +81,7 @@ jest.mock('@prisma/client', () => {
       createMany: jest.fn(),
     },
     productLot: { findMany: jest.fn() },
-    service: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), deleteMany: jest.fn() },
+    service: { findFirst: jest.fn(), findMany: jest.fn(), create: jest.fn(), update: jest.fn(), deleteMany: jest.fn() },
     invoice: {
       findMany: jest.fn(),
       findFirst: jest.fn(),

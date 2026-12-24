@@ -549,6 +549,11 @@ export const ENDPOINTS: Endpoint[] = [
  {
   "modulo": "caixa/vendas",
   "metodo": "GET",
+  "caminho": "/api/sales/chargeable-services"
+ },
+ {
+  "modulo": "caixa/vendas",
+  "metodo": "GET",
   "caminho": "/api/sales/:id"
  },
  {
